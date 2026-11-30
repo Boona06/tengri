@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import FlowBoard from "../../../components/FlowBoard";
+import { apiImageUrl } from "../../../lib/cards";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 
@@ -84,6 +86,99 @@ function emptyForm(): ContentForm {
   };
 }
 
+const MAX_SIDE = 1400;
+
+/** Downscale big photos in the browser so uploads stay small and fast. */
+async function prepareImage(file: File): Promise<string> {
+  const read = (blob: Blob) =>
+    new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(new Error("Файл уншиж чадсангүй."));
+      reader.readAsDataURL(blob);
+    });
+  if (!/^image\/(jpeg|png|webp|gif)$/.test(file.type))
+    throw new Error("Зөвхөн JPG, PNG, WEBP, GIF зураг оруулна.");
+  // Keep GIF animation; small files need no re-encoding.
+  if (file.type === "image/gif" || file.size < 400 * 1024) return read(file);
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, "image/webp", 0.85),
+  );
+  return read(blob ?? file);
+}
+
+function ImageUpload({ onUploaded }: { onUploaded: (url: string) => void }) {
+  const [state, setState] = useState<"idle" | "busy">("idle");
+  const [error, setError] = useState("");
+  async function upload(file: File | undefined) {
+    if (!file) return;
+    setState("busy");
+    setError("");
+    try {
+      const response = await fetch(`${API_URL}/api/admin/uploads`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dataUrl: await prepareImage(file) }),
+      });
+      const result: ApiResult<{ url: string }> = await response
+        .json()
+        .catch(() => ({ success: false }));
+      if (!response.ok || !result.success || !result.data)
+        throw new Error(
+          response.status === 413
+            ? "Зураг хэт том байна."
+            : result.message || "Зураг оруулж чадсангүй.",
+        );
+      onUploaded(result.data.url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Зураг оруулж чадсангүй.");
+    } finally {
+      setState("idle");
+    }
+  }
+  return (
+    <div>
+      <label
+        className={`flex cursor-pointer items-center justify-center rounded-lg border border-dashed border-[#b99a65]/60 px-4 py-5 text-center text-sm text-[#e1c58e] hover:bg-[#b99a65]/10 ${
+          state === "busy" ? "pointer-events-none opacity-60" : ""
+        }`}
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault();
+          void upload(e.dataTransfer.files[0]);
+        }}
+      >
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/gif"
+          className="sr-only"
+          disabled={state === "busy"}
+          onChange={(e) => {
+            void upload(e.target.files?.[0]);
+            e.target.value = "";
+          }}
+        />
+        {state === "busy"
+          ? "Зураг оруулж байна…"
+          : "⬆ Зураг сонгох эсвэл энд чирж оруулах"}
+      </label>
+      {error && (
+        <p role="alert" className="mt-2 text-xs text-red-300">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function VisualPreview({ visualType, imageUrl, iconName }: VisualFields) {
   return (
     <div className="relative flex aspect-[2/3] w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#a98b5b]/60 bg-[radial-gradient(ellipse_at_center,#35271e,#100d12)] sm:w-28">
@@ -93,7 +188,7 @@ function VisualPreview({ visualType, imageUrl, iconName }: VisualFields) {
         // Админы оруулсан зургийн URL-ийн preview
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={imageUrl}
+          src={apiImageUrl(imageUrl)}
           alt="Картын зураг"
           className="h-full w-full object-cover"
         />
@@ -124,6 +219,7 @@ function VisualEditor({
           </label>
 
           <select
+            aria-label="Дүрсний төрөл"
             value={value.visualType}
             onChange={(event) =>
               onChange({
@@ -138,26 +234,36 @@ function VisualEditor({
         </div>
 
         {value.visualType === "IMAGE" ? (
-          <div>
-            <label className="mb-2 block text-xs text-[#c5ad86]">
-              Зургийн URL
-            </label>
-
-            <input
-              type="text"
-              value={value.imageUrl}
-              onChange={(event) =>
-                onChange({
-                  imageUrl: event.target.value,
-                })
-              }
-              placeholder="/cards/card-01.jpg эсвэл https://..."
-              className="w-full rounded-lg border border-[#957c55]/40 bg-[#0d0a12] px-3 py-3 text-sm text-white outline-none focus:border-[#d0ad74]"
-            />
-
-            <p className="mt-2 text-[11px] leading-5 text-[#93859b]">
-              Одоогоор зургийн URL оруулна. Шууд upload хийхийг дараагийн алхамд
-              холбоно.
+          <div className="space-y-3">
+            <ImageUpload onUploaded={(url) => onChange({ imageUrl: url })} />
+            {value.imageUrl && (
+              <button
+                type="button"
+                onClick={() => onChange({ imageUrl: "" })}
+                className="text-xs text-[#bca582] underline underline-offset-4"
+              >
+                Зургийг арилгах
+              </button>
+            )}
+            <details>
+              <summary className="cursor-pointer text-[11px] text-[#93859b]">
+                Эсвэл зургийн холбоос (URL) оруулах
+              </summary>
+              <input
+                type="text"
+                aria-label="Зургийн URL"
+                value={value.imageUrl}
+                onChange={(event) =>
+                  onChange({
+                    imageUrl: event.target.value,
+                  })
+                }
+                placeholder="https://..."
+                className="mt-2 w-full rounded-lg border border-[#957c55]/40 bg-[#0d0a12] px-3 py-3 text-sm text-white outline-none focus:border-[#d0ad74]"
+              />
+            </details>
+            <p className="text-[11px] leading-5 text-[#93859b]">
+              JPG, PNG, WEBP, GIF · том зургийг автоматаар жижигрүүлнэ.
             </p>
           </div>
         ) : (
@@ -197,6 +303,12 @@ export default function AdminContentsPage() {
   const [showEditor, setShowEditor] = useState(false);
 
   const [filter, setFilter] = useState<"ALL" | ContentType>("ALL");
+  const [view, setView] = useState<"FLOW" | "LIST">("FLOW");
+  // When a question is created from an answer in the flow, link it on save.
+  const [pendingLink, setPendingLink] = useState<{
+    answerId: string;
+    label: string;
+  } | null>(null);
 
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -275,11 +387,15 @@ export default function AdminContentsPage() {
     setContents(result.data ?? []);
   }
 
-  function startCreate(type: ContentType) {
+  function startCreate(
+    type: ContentType,
+    link: { answerId: string; label: string } | null = null,
+  ) {
     setForm({
       ...emptyForm(),
       type,
     });
+    setPendingLink(link);
 
     setEditingId(null);
     setShowEditor(true);
@@ -294,6 +410,7 @@ export default function AdminContentsPage() {
 
   function startEdit(content: ContentRecord) {
     setEditingId(content.id);
+    setPendingLink(null);
 
     setForm({
       type: content.type,
@@ -393,6 +510,16 @@ export default function AdminContentsPage() {
 
       const result: ApiResult<ContentRecord> = await response.json();
 
+      let linkError = "";
+      if (response.ok && result.success && !editingId && pendingLink && result.data) {
+        try {
+          await patchLink(pendingLink.answerId, result.data.id);
+        } catch (err) {
+          linkError =
+            err instanceof Error ? err.message : "Холболт хадгалахад алдаа гарлаа.";
+        }
+      }
+
       if (!response.ok || !result.success) {
         const details = result.errors
           ?.map((item) => `${item.field}: ${item.message}`)
@@ -412,10 +539,49 @@ export default function AdminContentsPage() {
       setMessage(
         editingId
           ? "Контент амжилттай шинэчлэгдлээ."
-          : "Шинэ контент амжилттай нэмэгдлээ.",
+          : pendingLink
+            ? "Шинэ асуулт нэмэгдэж, хариулттай холбогдлоо."
+            : "Шинэ контент амжилттай нэмэгдлээ.",
       );
+      setPendingLink(null);
+      if (linkError) setError("Асуулт нэмэгдсэн ч холбогдсонгүй: " + linkError);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Хадгалахад алдаа гарлаа.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function patchLink(answerId: string, nextContentId: string | null) {
+    const response = await fetch(
+      `${API_URL}/api/admin/contents/answers/${answerId}/next`,
+      {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nextContentId }),
+      },
+    );
+    if (response.status === 401) {
+      router.replace("/admin/login");
+      throw new Error("Нэвтрэх хугацаа дууссан.");
+    }
+    const result: ApiResult<unknown> = await response.json();
+    if (!response.ok || !result.success)
+      throw new Error(result.message || "Холболт хадгалахад алдаа гарлаа.");
+  }
+
+  async function linkAnswer(answerId: string, nextContentId: string | null) {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      await patchLink(answerId, nextContentId);
+      await refreshContents();
+      setMessage(nextContentId ? "Холболт хадгалагдлаа." : "Холболт салгагдлаа.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Холболт хадгалахад алдаа гарлаа.");
     } finally {
       setBusy(false);
     }
@@ -514,11 +680,13 @@ export default function AdminContentsPage() {
             </p>
 
             <h2 className="mt-3 text-2xl font-light text-[#ead8b6] sm:text-3xl">
-              Контент ба гурван хариулт
+              Сэдэв, асуулт ба урсгал
             </h2>
 
-            <p className="mt-3 text-sm text-[#a99dad]">
-              Нийт {contents.length} контент бүртгэлтэй
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-[#a99dad]">
+              Сэдэв нүүр хуудсанд харагдана. Асуулт зөвхөн өмнөх хариултаас
+              нээгдэнэ. Хариулт бүрийн доорх «+ Дараагийн асуулт»-аар урсгалаа
+              хязгааргүй үргэлжлүүлнэ — алхам бүр тусдаа төлбөртэй.
             </p>
           </div>
 
@@ -526,17 +694,9 @@ export default function AdminContentsPage() {
             <button
               type="button"
               onClick={() => startCreate("TOPIC")}
-              className="rounded-lg border border-[#b99a65]/60 px-4 py-3 text-xs text-[#e1c58e] hover:bg-[#b99a65]/10"
-            >
-              + Шинэ сэдэв
-            </button>
-
-            <button
-              type="button"
-              onClick={() => startCreate("QUESTION")}
               className="rounded-lg bg-[#c5a46e] px-4 py-3 text-xs font-medium text-[#100c12] hover:bg-[#dfbc83]"
             >
-              + Шинэ асуулт
+              + Шинэ эхлэх сэдэв
             </button>
           </div>
         </div>
@@ -570,8 +730,18 @@ export default function AdminContentsPage() {
                 </p>
 
                 <h3 className="mt-2 text-xl text-[#ead8b6]">
-                  {editingId ? "Контент засах" : "Шинэ контент нэмэх"}
+                  {editingId
+                    ? "Контент засах"
+                    : form.type === "TOPIC"
+                      ? "Шинэ эхлэх сэдэв"
+                      : "Шинэ үргэлжлэл асуулт"}
                 </h3>
+                {pendingLink && (
+                  <p className="mt-2 text-xs text-[#a6d1a6]">
+                    Хадгалахад «{pendingLink.label}» хариултын дараа автоматаар
+                    холбогдоно.
+                  </p>
+                )}
               </div>
 
               <button
@@ -605,8 +775,10 @@ export default function AdminContentsPage() {
                     }
                     className="w-full rounded-lg border border-[#957c55]/40 bg-[#0d0a12] px-4 py-3 text-sm outline-none focus:border-[#d0ad74]"
                   >
-                    <option value="TOPIC">Сэдэв</option>
-                    <option value="QUESTION">Асуулт</option>
+                    <option value="TOPIC">Эхлэх сэдэв — нүүрэнд харагдана</option>
+                    <option value="QUESTION">
+                      Үргэлжлэл асуулт — хариултаас нээгдэнэ
+                    </option>
                   </select>
                 </div>
 
@@ -738,7 +910,13 @@ export default function AdminContentsPage() {
                             .filter((c) => c.id !== editingId)
                             .map((c) => (
                               <option key={c.id} value={c.id}>
-                                {c.title} · {c.status}
+                                {c.title} ·{" "}
+                                {c.type === "TOPIC" ? "Сэдэв" : "Асуулт"}
+                                {c.status === "DRAFT"
+                                  ? " · ноорог"
+                                  : c.status === "ARCHIVED"
+                                    ? " · архив"
+                                    : ""}
                               </option>
                             ))}
                         </select>
@@ -822,7 +1000,44 @@ export default function AdminContentsPage() {
           </section>
         )}
 
+        {/* ХАРАГДАЦ */}
+        <div className="mb-5 flex gap-2" role="group" aria-label="Харагдац">
+          {(
+            [
+              ["FLOW", "Урсгал"],
+              ["LIST", "Жагсаалт"],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={view === value}
+              onClick={() => setView(value)}
+              className={`rounded-full px-5 py-2 text-xs transition ${
+                view === value
+                  ? "bg-[#c5a46e] text-[#100c12]"
+                  : "border border-[#b99a65]/30 text-[#bca582] hover:bg-white/5"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {view === "FLOW" && (
+          <FlowBoard
+            contents={contents}
+            busy={busy}
+            onEdit={startEdit}
+            onLink={linkAnswer}
+            onCreateNext={(answerId, label) =>
+              startCreate("QUESTION", { answerId, label })
+            }
+          />
+        )}
+
         {/* ЖАГСААЛТЫН ШҮҮЛТ */}
+        {view === "LIST" && (
         <section className="rounded-2xl border border-[#b99a65]/20 bg-[#15101b]">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#b99a65]/20 p-5">
             <h3 className="text-lg text-[#ead8b6]">Бүх контент</h3>
@@ -940,6 +1155,7 @@ export default function AdminContentsPage() {
             </div>
           )}
         </section>
+        )}
       </div>
     </main>
   );

@@ -41,9 +41,15 @@ function requiredText(value: unknown): string {
     throw new Error("Картын мэдээлэл дутуу байна.");
   return value;
 }
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
+/** Uploaded images are served by the API (`/api/images/:id`). */
+export function apiImageUrl(value: string): string {
+  return value.startsWith("/api/") ? API_URL.replace(/\/$/, "") + value : value;
+}
 export function imagePath(value: unknown): string | null {
   if (typeof value !== "string" || !value.trim()) return null;
-  if (/^\/(?!\/|\\)/.test(value) && !value.includes("\\")) return value;
+  if (/^\/(?!\/|\\)/.test(value) && !value.includes("\\"))
+    return apiImageUrl(value);
   try {
     const url = new URL(value);
     return ["http:", "https:"].includes(url.protocol) ? value : null;

@@ -14,6 +14,7 @@ import { createJourneyRouter, settle } from "./routes/journey.ts";
 import { prisma } from "./lib/prisma.ts";
 import { createAdminContentsRouter } from "./routes/admin-contents.ts";
 import { createPublicContentsRouter } from "./routes/public-contents.ts";
+import { createImageServeRouter, createImageUploadRouter } from "./routes/images.ts";
 
 const app = express();
 if (process.env.VERCEL) app.set("trust proxy", 1);
@@ -42,7 +43,11 @@ app.use(
   }),
 );
 
-app.use(express.json({ limit: "1mb" }));
+const jsonBody = express.json({ limit: "1mb" });
+// Image uploads parse their own (larger) body in the upload route.
+app.use((req, res, next) =>
+  req.path === "/api/admin/uploads" ? next() : jsonBody(req, res, next),
+);
 
 app.use(cookieParser());
 app.use((req, res, next) => {
@@ -130,6 +135,7 @@ app.post("/api/contents/:contentId/answers/:answerId/reveal", (_req, res) => {
 });
 app.use("/api/journey", createJourneyRouter());
 app.use("/api/contents", createPublicContentsRouter(prisma));
+app.use("/api/images", createImageServeRouter(prisma));
 
 // ========================================
 // ADMIN LOGIN
@@ -299,6 +305,7 @@ app.post("/api/admin/logout", (_req, res) => {
 // DELETE  /api/admin/contents/:id
 
 app.use("/api/admin/contents", createAdminContentsRouter(requireAdmin));
+app.use("/api/admin/uploads", createImageUploadRouter(prisma, requireAdmin));
 app.use("/api/admin/operations", createOperationsRouter(requireAdmin));
 app.post(
   "/api/admin/payments/:id/mock-confirm",

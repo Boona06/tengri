@@ -26,6 +26,30 @@ function readableError(error: unknown, fallback: string) {
     : fallback;
 }
 
+const CATALOGUE_KEY = "tenger-catalogue-v1";
+function readCachedCatalogue(): Card[] {
+  try {
+    const raw = localStorage.getItem(CATALOGUE_KEY);
+    return raw ? parseCards(JSON.parse(raw)) : [];
+  } catch {
+    return [];
+  }
+}
+function writeCachedCatalogue(data: unknown) {
+  try {
+    localStorage.setItem(CATALOGUE_KEY, JSON.stringify(data));
+  } catch {
+    /* Private mode / quota: caching is only a speed-up. */
+  }
+}
+/** Keep the shuffled order the visitor already sees; shuffle only new cards. */
+function keepOrder(current: Card[], fresh: Card[]): Card[] {
+  const byId = new Map(fresh.map((card) => [card.id, card]));
+  const kept = current.flatMap((card) => byId.get(card.id) ?? []);
+  const keptIds = new Set(kept.map((card) => card.id));
+  return [...kept, ...shuffle(fresh.filter((card) => !keptIds.has(card.id)))];
+}
+
 export default function Home() {
   const [settings, setSettings] = useState({
     cardPriceMnt: 3000,
@@ -53,62 +77,87 @@ export default function Home() {
   const sequence = useRef(0);
   const trigger = useRef<HTMLElement | null>(null);
   const reduced = useReducedMotion();
+  const [step, setStep] = useState(1);
   const openedCount = Object.keys(openedAnswers).length;
   const modalOpen = !!(pickerCard || selectedCard || paymentCard);
+  // Topics are the entry points shown on the home page; questions are reached
+  // only by continuing from an answer that links to them.
+  const entryCards = cards.filter((c) => c.type === "TOPIC");
+  const listed =
+    view === "mine" ? cards.filter((c) => openedAnswers[c.id]) : entryCards;
+  function priceLabel(card: Card) {
+    if (openedAnswers[card.id]) return "Дахин унших";
+    if (openedCount === 0 && settings.firstCardFree) return "Үнэгүй эхлэх";
+    return settings.cardPriceMnt.toLocaleString("en-US") + "₮";
+  }
 
   useEffect(() => {
     const controller = new AbortController();
-    async function load() {
-      setLoading(true);
-      setCards([]);
+    const cached = readCachedCatalogue();
+    function showCached() {
+      if (cached.length) {
+        setCards((current) => keepOrder(current, cached));
+        setLoading(false);
+      } else setLoading(true);
       setError("");
-      try {
-        const sessionResponse = await fetch(API_URL + "/api/journey/session", {
-          credentials: "include",
-          cache: "no-store",
-          signal: controller.signal,
-        });
-        const session = await sessionResponse.json();
-        if (!sessionResponse.ok)
-          throw new Error(session.message || "Холбогдож чадсангүй.");
-        if (!controller.signal.aborted) {
-          setSettings(session.data.settings);
-          setOpenedAnswers(
-            Object.fromEntries(
-              session.data.selections.map(
-                (v: { contentId: string; answer: unknown }) => [
-                  v.contentId,
-                  parseAnswer(v.answer, true),
-                ],
-              ),
+    }
+    showCached();
+    const signal = AbortSignal.any([
+      controller.signal,
+      AbortSignal.timeout(15000),
+    ]);
+    // Session and catalogue are independent: fetch them in parallel so the
+    // cards never wait on the visitor/session round trip.
+    const sessionTask = fetch(API_URL + "/api/journey/session", {
+      credentials: "include",
+      cache: "no-store",
+      signal,
+    })
+      .then(async (response) => {
+        const session = await response.json();
+        if (!response.ok) throw new Error(session.message);
+        if (controller.signal.aborted) return;
+        setSettings(session.data.settings);
+        setOpenedAnswers(
+          Object.fromEntries(
+            session.data.selections.map(
+              (v: { contentId: string; answer: unknown }) => [
+                v.contentId,
+                parseAnswer(v.answer, true),
+              ],
             ),
-          );
-        }
-        const response = await fetch(API_URL + "/api/contents", {
-          cache: "no-store",
-          signal: AbortSignal.any([
-            controller.signal,
-            AbortSignal.timeout(15000),
-          ]),
-        });
+          ),
+        );
+      })
+      .catch(() => {
+        /* Catalogue still renders; prices fall back to defaults. */
+      });
+    const catalogueTask = fetch(API_URL + "/api/contents", {
+      cache: "no-store",
+      signal,
+    })
+      .then(async (response) => {
         const result = await response.json();
         if (!response.ok || !result.success)
           throw new Error(result.message || "Контент уншиж чадсангүй.");
-        const nextCards = shuffle(parseCards(result.data));
-        if (!controller.signal.aborted) setCards(nextCards);
-      } catch (err) {
+        const fresh = parseCards(result.data);
+        writeCachedCatalogue(result.data);
         if (!controller.signal.aborted)
+          setCards((current) => keepOrder(current, fresh));
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted && !cached.length)
           setError(
             readableError(
               err,
               "Сервертэй холбогдож чадсангүй. Дахин оролдоно уу.",
             ),
           );
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
-      }
-    }
-    void load();
+      });
+    void catalogueTask.finally(() => {
+      if (!controller.signal.aborted) setLoading(false);
+    });
+    void sessionTask;
     return () => {
       controller.abort();
       revealRequest.current?.abort();
@@ -121,7 +170,8 @@ export default function Home() {
 
   function chooseTopic(card: Card, continuing = false) {
     if (selecting.current || (modalOpen && !continuing)) return;
-    trigger.current = document.activeElement as HTMLElement;
+    if (!continuing) trigger.current = document.activeElement as HTMLElement;
+    setStep((current) => (continuing ? current + 1 : 1));
     setError("");
     if (openedAnswers[card.id]) {
       setSelectedCard({ card, answer: openedAnswers[card.id] });
@@ -263,9 +313,15 @@ export default function Home() {
           <h2>
             {view === "mine" ? "Чиний нээсэн картууд" : "Юу сонирхож байна?"}
           </h2>
-          <span>{view === "mine" ? openedCount : cards.length} сонголт</span>
+          <span>{listed.length} сонголт</span>
         </div>
-        {loading && <p role="status">Картуудыг бэлтгэж байна…</p>}
+        {loading && cards.length === 0 && (
+          <div className="atlas-grid" role="status" aria-label="Картуудыг бэлтгэж байна…">
+            {Array.from({ length: 6 }, (_, i) => (
+              <div key={i} className="atlas-card atlas-skeleton" aria-hidden="true" />
+            ))}
+          </div>
+        )}
         {!modalOpen && error && (
           <div role="alert">
             <p>{error}</p>
@@ -277,7 +333,7 @@ export default function Home() {
             </button>
           </div>
         )}
-        {!loading && !error && cards.length === 0 && (
+        {!loading && !error && view === "all" && entryCards.length === 0 && (
           <p role="status">
             Одоогоор нийтэлсэн карт алга байна. Удахгүй дахин зочлоорой.
           </p>
@@ -288,8 +344,7 @@ export default function Home() {
           </p>
         )}
         <div className="atlas-grid" role="group" aria-label="Зөгнөлт картууд">
-          {cards
-            .filter((c) => view === "all" || openedAnswers[c.id])
+          {listed
             .slice(0, visible)
             .map((card, index) => (
               <button
@@ -324,11 +379,7 @@ export default function Home() {
                 )}
                 <div className="atlas-card-bottom">
                   <span>
-                    {openedAnswers[card.id]
-                      ? "Дахин унших"
-                      : openedCount === 0 && settings.firstCardFree
-                        ? "Үнэгүй эхлэх"
-                        : settings.cardPriceMnt.toLocaleString("en-US") + "₮"}
+                    {priceLabel(card)}
                     <small>
                       {openedAnswers[card.id]
                         ? "Нээгдсэн карт"
@@ -342,8 +393,7 @@ export default function Home() {
               </button>
             ))}
         </div>
-        {cards.filter((c) => view === "all" || openedAnswers[c.id]).length >
-          visible && (
+        {listed.length > visible && (
           <button
             className="atlas-more"
             onClick={() => setVisible((v) => v + 12)}
@@ -369,6 +419,7 @@ export default function Home() {
         >
           <p className="eyebrow">
             {pickerCard.type === "TOPIC" ? "СЭДЭВ" : "АСУУЛТ"}
+            {step > 1 && " · АЛХАМ " + step}
           </p>
           <h2 className="mt-3 text-xl text-[#193d37]">{pickerCard.title}</h2>
           {pickerCard.question && (
@@ -446,39 +497,47 @@ export default function Home() {
           )}
           <ReadableText key={selectedCard.answer.id} text={selectedCard.answer.text ?? ""} className="mt-6 whitespace-pre-wrap text-left text-base leading-8 text-[#586e65]" />
           {(() => {
+            const current = selectedCard.card;
             const nextId =
-              cards
-                .find((c) => c.id === selectedCard.card.id)
-                ?.answers.find((a) => a.id === selectedCard.answer.id)
+              current.answers.find((a) => a.id === selectedCard.answer.id)
                 ?.nextContentId || selectedCard.answer.nextContentId;
-            const next = cards.find((c) => c.id === nextId && c.id !== selectedCard.card.id);
-            const remaining = cards.filter((c) => c.id !== selectedCard.card.id && c.id !== next?.id && !openedAnswers[c.id]);
-            const suggestions = next ? [next, ...remaining] : remaining;
-            return suggestions.length ? (
+            const next = cards.find((c) => c.id === nextId && c.id !== current.id);
+            // No linked follow-up: offer a few fresh topics so the journey never dead-ends.
+            const others = entryCards
+              .filter((c) => c.id !== current.id && c.id !== next?.id && !openedAnswers[c.id])
+              .slice(0, next ? 2 : 3);
+            if (!next && others.length === 0)
+              return (
+                <p className="mt-6 text-sm">
+                  Энэ урсгалын төгсгөл. Шинэ асуулт нэмэгдэхээр эндээс үргэлжлүүлээрэй.
+                </p>
+              );
+            const go = (target: Card) => {
+              setSelectedCard(null);
+              chooseTopic(target, true);
+            };
+            return (
               <section className="atlas-continuation" aria-label="Үргэлжлүүлэх асуултууд">
-                <h3 className="mt-8 text-lg font-semibold">Цааш юу сонирхож байна?</h3>
-                <p className="mt-2 text-sm text-[#586e65]">Дараагийн асуултаа сонгоод үргэлжлүүлээрэй.</p>
+                <h3 className="mt-8 text-lg font-semibold">
+                  {next ? "Үргэлжлүүлэх үү?" : "Өөр сэдэв сонирхох уу?"}
+                </h3>
                 <div className="atlas-suggestions">
-                {suggestions.map((next, index) => (
-              <button
-                key={next.id}
-                className="atlas-next"
-                onClick={() => {
-                  setSelectedCard(null);
-                  chooseTopic(next, true);
-                }}
-              >
-                <small>{index === 0 ? "ДАРААГИЙН АСУУЛТ" : "БАС СОНИРХОЖ БОЛОХ АСУУЛТ"}</small>
-                <strong>{next.title}</strong>
-                <span>{openedAnswers[next.id] ? "Дахин унших" : settings.cardPriceMnt.toLocaleString("en-US") + "₮ · Үргэлжлүүлэх"} ↗</span>
-              </button>
-                ))}
+                  {next && (
+                    <button className="atlas-next primary" onClick={() => go(next)}>
+                      <small>ДАРААГИЙН АСУУЛТ · АЛХАМ {step + 1}</small>
+                      <strong>{next.title}</strong>
+                      <span>{priceLabel(next)} · Үргэлжлүүлэх ↗</span>
+                    </button>
+                  )}
+                  {others.map((other) => (
+                    <button key={other.id} className="atlas-next" onClick={() => go(other)}>
+                      <small>ШИНЭ СЭДЭВ</small>
+                      <strong>{other.title}</strong>
+                      <span>{priceLabel(other)} ↗</span>
+                    </button>
+                  ))}
                 </div>
               </section>
-            ) : (
-              <p className="mt-6 text-sm">
-                Одоогоор нийтлэгдсэн бүх асуултыг уншлаа. Шинэ асуулт нэмэгдэхээр эндээс үргэлжлүүлээрэй.
-              </p>
             );
           })()}
           <button

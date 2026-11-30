@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 function catalogue(count = 12) {
   return Array.from({ length: count }, (_, i) => ({
     id: `card-${i}`,
-    type: i % 2 ? "QUESTION" : "TOPIC",
+    type: "TOPIC",
     title: `Тестийн карт ${i + 1}`,
     question: `Өөрийн хүсэл мөрөөдлөө хэрхэн ойлгох вэ? ${i + 1}`,
     visualType: "IMAGE",
@@ -201,7 +201,7 @@ for (const choice of [1, 2, 3]) {
     }
     expect(api.revealed).toHaveLength(1);
     await expect(answer.getByRole("region", { name: "Үргэлжлүүлэх асуултууд" })).toBeVisible();
-    await expect(answer.locator(".atlas-next")).toHaveCount(11);
+    await expect(answer.locator(".atlas-next")).toHaveCount(3);
     if (choice === 1) await page.screenshot({ path: "test-results/atlas-answer.png" });
     await expect(answer).toContainText(`БАТАЛГААТ ХАРИУЛТ ${api.revealed[0]}`);
     await page.getByRole("button", { name: "Түр завсарлах" }).click();
@@ -406,4 +406,23 @@ test("refresh reads changed admin content; double click sends only one reveal", 
     page.getByRole("dialog", { name: "Таны хариулт" }),
   ).toBeVisible();
   expect(api.revealed).toHaveLength(1);
+});
+
+test("follow-up questions stay off the home page but open from the linked answer", async ({
+  page,
+}) => {
+  const api = await mockApi(page);
+  api.data[1].type = "QUESTION";
+  await page.goto("/");
+  const grid = page.getByRole("group", { name: "Зөгнөлт картууд" });
+  await expect(grid.getByRole("button")).toHaveCount(11);
+  await expect(grid).not.toContainText("Тестийн карт 2");
+  await openPicker(page, "Тестийн карт 1 — карт сонгох");
+  await page
+    .getByRole("button", { name: "Нууц карт 1 сонгох", exact: true })
+    .click();
+  const answer = page.getByRole("dialog", { name: "Таны хариулт" });
+  await expect(answer.getByRole("button", { name: /АЛХАМ 2/ })).toContainText(
+    "Тестийн карт 2",
+  );
 });

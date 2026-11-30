@@ -145,7 +145,6 @@ function Dashboard() {
   const admin = me?.role === "ADMIN";
   const tabs = [
     ["overview", "Тойм", "◉"],
-    ["content", "Контент", "✦"],
     ...(admin
       ? [
           ["settings", "Үнэ ба купон", "◇"],
@@ -184,6 +183,10 @@ function Dashboard() {
               {label}
             </button>
           ))}
+          <Link href="/admin/contents" className="studio-nav-link">
+            <span>✦</span>
+            Контент ба урсгал ↗
+          </Link>
         </nav>
         <div className="studio-profile">
           <strong>{me ? names[me.role] : "Уншиж байна…"}</strong>
@@ -209,7 +212,19 @@ function Dashboard() {
           <Link href="/" className="studio-btn secondary">
             Сайт харах ↗
           </Link>
-          <button type="button" className="studio-btn secondary" disabled={busy} onClick={()=>void act(async()=>{await api('/api/admin/logout','POST');router.replace('/admin/login');},'Гарлаа.')}>Гарах</button>
+          <button
+            type="button"
+            className="studio-btn secondary studio-mobile-only"
+            disabled={busy}
+            onClick={() =>
+              void act(async () => {
+                await api("/api/admin/logout", "POST");
+                router.replace("/admin/login");
+              }, "Гарлаа.")
+            }
+          >
+            Гарах
+          </button>
         </header>
         {error && (
           <p role="alert" className="studio-alert">
@@ -259,9 +274,12 @@ function Dashboard() {
                   <br />
                   өөрийн өнгийг нэм.
                 </h2>
-                <p>Сэдэв, асуулт, зураг, гурван хариулт — бүгд нэг дор.</p>
+                <p>
+                  Сэдэв нь нүүр хуудсанд харагдана. Хариулт бүрийг дараагийн
+                  асуулттай холбож, урсгалаа хүссэн хэмжээгээр үргэлжлүүл.
+                </p>
                 <Link className="studio-btn" href="/admin/contents">
-                  Контент засах ↗
+                  Контент ба урсгал ↗
                 </Link>
               </div>
               <span aria-hidden="true" className="studio-star">
@@ -283,28 +301,7 @@ function Dashboard() {
                 ))}
               </div>
             )}
-            <section className="studio-panel">
-              <h2>Хэрхэн ажилладаг вэ?</h2>
-              <p>
-                Нэг контент нь сэдэв эсвэл асуулт, үндсэн картын зураг, гурван
-                сонголтын хариултаас бүрдэнэ. Тусдаа хоёр хэсэгт давхар засах
-                шаардлагагүй.
-              </p>
-            </section>
           </>
-        )}
-        {tab === "content" && (
-          <section className="studio-panel">
-            <span className="studio-pill">НЭГ КАРТ · ГУРВАН ХАРИУЛТ</span>
-            <h2>Контентоо нэг дор удирд.</h2>
-            <p>
-              Нэр, асуулт, зураг, icon, гурван хариулт болон нийтлэх төлөвөө нэг
-              дэлгэцээс засна.
-            </p>
-            <Link className="studio-btn" href="/admin/contents">
-              Контент удирдах ↗
-            </Link>
-          </section>
         )}
         {tab === "settings" && admin && (
           <>
@@ -475,21 +472,7 @@ function Dashboard() {
                 Cookie-д суурилсан тооллого. IP хаяг, нэр цуглуулахгүй; нэг
                 браузерыг өдөрт нэг удаа тоолно.
               </p>
-              {report.daily.length ? (
-                report.daily.map((d) => (
-                  <div className="studio-chart" key={d.day}>
-                    <small>{d.day}</small>
-                    <meter
-                      min={0}
-                      max={Math.max(1, ...report.daily.map((x) => x.visits))}
-                      value={d.visits}
-                    />
-                    <strong>{d.visits}</strong>
-                  </div>
-                ))
-              ) : (
-                <p>Энэ хугацаанд бүртгэл алга.</p>
-              )}
+              {!report.daily.length && <p>Энэ хугацаанд бүртгэл алга.</p>}
             </section>
             <section className="studio-panel">
               <h2>Хамгийн их сонгосон карт</h2>
@@ -520,17 +503,6 @@ function Dashboard() {
             </div>
             <section className="studio-panel">
               <h2>Орлогын график</h2><TrendChart data={report.daily} metric="revenue" label="Өдрийн орлогын график"/>
-              {report.daily.map((d) => (
-                <div className="studio-chart" key={d.day}>
-                  <small>{d.day}</small>
-                  <meter
-                    min={0}
-                    max={Math.max(1, ...report.daily.map((x) => x.revenue))}
-                    value={d.revenue}
-                  />
-                  <strong>{money(d.revenue)}</strong>
-                </div>
-              ))}
             </section>
             <section className="studio-panel">
               <div className="studio-toolbar">

@@ -276,19 +276,33 @@ export function createAdminContentsRouter(requireAdmin: RequestHandler) {
 
       const data = parsed.data;
 
+      if (data.answers.some((answer) => answer.nextContentId === id)) {
+        res.status(400).json({
+          success: false,
+          message: "Хариулт өөрийнхөө асуулт руу буцаж холбогдох боломжгүй.",
+        });
+        return;
+      }
+
+      // Update answers in place by position so their ids (and links/analytics
+      // pointing at them) survive an edit.
       const updated = await prisma.$transaction(async (tx) => {
+        for (const answer of getAnswerData(data.answers)) {
+          await tx.answer.upsert({
+            where: {
+              contentId_position: { contentId: id, position: answer.position },
+            },
+            create: { ...answer, contentId: id },
+            update: answer,
+          });
+        }
         await tx.answer.deleteMany({
-          where: { contentId: id },
+          where: { contentId: id, position: { gt: data.answers.length } },
         });
 
         return tx.content.update({
           where: { id },
-          data: {
-            ...getContentData(data),
-            answers: {
-              create: getAnswerData(data.answers),
-            },
-          },
+          data: getContentData(data),
           include: {
             answers: {
               orderBy: { position: "asc" },
@@ -307,6 +321,63 @@ export function createAdminContentsRouter(requireAdmin: RequestHandler) {
         success: false,
         message: "Контент шинэчлэхэд алдаа гарлаа.",
       });
+    }
+  });
+
+  // Урсгал: нэг хариултыг дараагийн асуулттай холбох / салгах
+  router.patch("/answers/:answerId/next", async (req, res) => {
+    const parsed = z
+      .object({ nextContentId: z.string().min(1).nullable() })
+      .safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json(validationError(parsed.error));
+      return;
+    }
+    const nextContentId = parsed.data.nextContentId;
+    try {
+      const answer = await prisma.answer.findUnique({
+        where: { id: req.params.answerId as string },
+        include: { content: { select: { id: true, status: true } } },
+      });
+      if (!answer) {
+        res.status(404).json({ success: false, message: "Хариулт олдсонгүй." });
+        return;
+      }
+      if (
+        res.locals.admin.role === "EDITOR" &&
+        answer.content.status !== "DRAFT"
+      ) {
+        res.status(403).json({
+          success: false,
+          message: "Нийтэлсэн контентыг модератор засна.",
+        });
+        return;
+      }
+      if (nextContentId === answer.content.id) {
+        res.status(400).json({
+          success: false,
+          message: "Хариулт өөрийнхөө асуулт руу буцаж холбогдох боломжгүй.",
+        });
+        return;
+      }
+      if (
+        nextContentId &&
+        !(await prisma.content.findUnique({ where: { id: nextContentId } }))
+      ) {
+        res
+          .status(404)
+          .json({ success: false, message: "Дараагийн асуулт олдсонгүй." });
+        return;
+      }
+      const updated = await prisma.answer.update({
+        where: { id: answer.id },
+        data: { nextContentId },
+      });
+      res.json({ success: true, message: "Холболт хадгалагдлаа.", data: updated });
+    } catch {
+      res
+        .status(500)
+        .json({ success: false, message: "Холболт хадгалахад алдаа гарлаа." });
     }
   });
 

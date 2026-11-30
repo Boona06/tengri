@@ -342,7 +342,8 @@ body {
   gap: 7px;
   margin-top: 35px;
 }
-.studio-sidebar nav button {
+.studio-sidebar nav button,
+.studio-nav-link {
   padding: 13px 15px;
   border-radius: 14px;
   text-align: left;
@@ -355,7 +356,8 @@ body {
   color: #244b43;
   font-weight: 700;
 }
-.studio-sidebar nav button:hover {
+.studio-sidebar nav button:hover,
+.studio-nav-link:hover {
   background: #f5f3ed;
 }
 .studio-profile {
@@ -619,7 +621,8 @@ body {
     margin-top: 18px;
     gap: 6px;
   }
-  .studio-sidebar nav button {
+  .studio-sidebar nav button,
+  .studio-nav-link {
     white-space: nowrap;
     padding: 10px;
   }
@@ -1109,3 +1112,13 @@ body {
   .readable-toggle { display: inline-block; margin-top: 10px; color: #244b43; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
   .atlas-card > p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 }
+
+/* Loading placeholders and the linked "next question" in the answer dialog. */
+.atlas-skeleton { background: linear-gradient(100deg, #ffffff10 30%, #ffffff22 50%, #ffffff10 70%); background-size: 300% 100%; animation: atlas-shimmer 1.4s ease-in-out infinite; }
+@keyframes atlas-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .atlas-skeleton { animation: none; } }
+.oracle-dialog .atlas-next.primary { background: #244b43; color: #fff; border-color: #244b43; }
+.oracle-dialog .atlas-next.primary small, .oracle-dialog .atlas-next.primary > span { color: #d6e4d9; }
+
+.studio-mobile-only { display: none; }
+@media (max-width: 800px) { .studio-mobile-only { display: inline-flex; } }

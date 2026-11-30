@@ -157,3 +157,11 @@ model AuditLog {
   target String
   createdAt DateTime @default(now())
 }
+
+model Image {
+  id        String   @id @default(cuid())
+  mime      String
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now())
+}
