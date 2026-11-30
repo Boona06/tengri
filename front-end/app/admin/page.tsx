@@ -264,43 +264,96 @@ function Dashboard() {
             </small>
           </div>
         )}
-        {tab === "overview" && (
+        {tab === "overview" && !admin && (
+          <section className="studio-panel">
+            <h2>Контент</h2>
+            <p>Таны эрхээр контент болон асуултын урсгалыг засна.</p>
+            <Link className="studio-btn" href="/admin/contents">
+              Контент руу очих ↗
+            </Link>
+          </section>
+        )}
+        {tab === "overview" && admin && report && (
           <>
-            <section className="studio-welcome">
-              <div>
-                <span className="studio-pill">Жижиг санаа. Шинэ боломж.</span>
-                <h2>
-                  Карт бүрт
-                  <br />
-                  өөрийн өнгийг нэм.
-                </h2>
-                <p>
-                  Сэдэв нь нүүр хуудсанд харагдана. Хариулт бүрийг дараагийн
-                  асуулттай холбож, урсгалаа хүссэн хэмжээгээр үргэлжлүүл.
-                </p>
-                <Link className="studio-btn" href="/admin/contents">
-                  Контент ба урсгал ↗
-                </Link>
-              </div>
-              <span aria-hidden="true" className="studio-star">
-                ✳
-              </span>
-            </section>
-            {report && (
-              <div className="studio-stats">
-                {[
-                  ["Зочид", report.visitors],
-                  ["Нээгдсэн карт", report.unlocked],
-                  ["Бодит орлого", money(report.revenue)],
-                  ["Нийт контент", report.contents],
-                ].map(([k, v]) => (
-                  <article key={k}>
-                    <small>{k}</small>
-                    <strong>{v}</strong>
-                  </article>
-                ))}
-              </div>
-            )}
+            <div className="studio-stats studio-stats-wide">
+              {[
+                ["Бодит орлого", money(report.revenue)],
+                ["Амжилттай төлбөр", report.paid],
+                ["Нээгдсэн карт", report.unlocked],
+                ["Давтагдаагүй зочид", report.visitors],
+                ["Зочилсон өдөр", report.visits],
+                ["Нийт контент", report.contents],
+              ].map(([k, v]) => (
+                <article key={k}>
+                  <small>{k}</small>
+                  <strong>{v}</strong>
+                </article>
+              ))}
+            </div>
+            <div className="studio-grid-2">
+              <section className="studio-panel">
+                <h2>Орлого</h2>
+                <TrendChart
+                  data={report.daily}
+                  metric="revenue"
+                  label="Өдрийн орлогын график"
+                />
+              </section>
+              <section className="studio-panel">
+                <h2>Хандалт</h2>
+                <TrendChart
+                  data={report.daily}
+                  metric="visits"
+                  label="Өдрийн хандалтын график"
+                />
+              </section>
+            </div>
+            <div className="studio-grid-2">
+              <section className="studio-panel">
+                <h2>Сүүлийн төлбөрүүд</h2>
+                {report.payments.length === 0 ? (
+                  <p>Энэ хугацаанд төлбөр алга.</p>
+                ) : (
+                  report.payments.slice(0, 6).map((p) => (
+                    <div className="studio-row" key={p.id}>
+                      <span>
+                        {p.selection.title}
+                        <small>
+                          {new Date(p.createdAt).toLocaleString("mn-MN", {
+                            timeZone: "Asia/Ulaanbaatar",
+                          })}
+                        </small>
+                      </span>
+                      <span>
+                        <strong>{money(p.amount)}</strong>
+                        <small>{names[p.status]}</small>
+                      </span>
+                    </div>
+                  ))
+                )}
+                {report.payments.length > 6 && (
+                  <button
+                    className="studio-btn secondary"
+                    onClick={() => setTab("payments")}
+                  >
+                    Бүх төлбөр харах
+                  </button>
+                )}
+              </section>
+              <section className="studio-panel">
+                <h2>Хамгийн их сонгосон карт</h2>
+                {report.top.length === 0 ? (
+                  <p>Одоогоор сонголт алга.</p>
+                ) : (
+                  report.top.slice(0, 6).map((t) => (
+                    <div className="studio-row" key={t.title}>
+                      <span>{t.title}</span>
+                      <strong>{t.count}</strong>
+                    </div>
+                  ))
+                )}
+              </section>
+            </div>
           </>
         )}
         {tab === "settings" && admin && (
