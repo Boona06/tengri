@@ -196,6 +196,12 @@ function ContentCard({ data, selected }: NodeProps<ContentNode>) {
         <p className="flow-muted">{snippet(content.question, 80)}</p>
       )}
       {!reachable && <p className="flow-warn">Аль ч хариулттай холбогдоогүй</p>}
+      {new Set(content.answers.map((a) => a.text.trim().toLowerCase())).size <
+        content.answers.length && (
+        <p className="flow-warn">
+          ⚠ Зарим хариулт ижил тексттэй — аль картыг сонгосон ч адилхан гарна
+        </p>
+      )}
       <ol className="flow-answers">
         {content.answers.map((answer) => {
           const linked = !!answer.nextContentId;
