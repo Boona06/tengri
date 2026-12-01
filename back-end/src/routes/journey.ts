@@ -92,7 +92,8 @@ export function createJourneyRouter() {
           visitorId_contentId: { visitorId: id, contentId: d.contentId },
         },
       });
-      if (old) return old;
+      // A revealed answer is final; an unpaid pick follows the visitor's latest choice.
+      if (old?.unlocked) return old;
       const a = await tx.answer.findFirst({
         where: {
           id: d.answerId,
@@ -102,6 +103,19 @@ export function createJourneyRouter() {
         include: { content: true },
       });
       if (!a) throw Error("Карт олдсонгүй.");
+      const snapshot = {
+        id: a.id,
+        text: a.text,
+        imageUrl: a.imageUrl,
+        iconName: a.iconName,
+        visualType: a.visualType,
+        nextContentId: a.nextContentId,
+      };
+      if (old)
+        return tx.selection.update({
+          where: { id: old.id },
+          data: { answerId: a.id, title: a.content.title, answer: snapshot },
+        });
       const settings = await tx.siteSettings.findUnique({
         where: { id: "main" },
       });
@@ -115,14 +129,7 @@ export function createJourneyRouter() {
           contentId: d.contentId,
           answerId: a.id,
           title: a.content.title,
-          answer: {
-            id: a.id,
-            text: a.text,
-            imageUrl: a.imageUrl,
-            iconName: a.iconName,
-            visualType: a.visualType,
-            nextContentId: a.nextContentId,
-          },
+          answer: snapshot,
           free,
           unlocked: free,
         },
