@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import FlowBoard from "../../../components/FlowBoard";
+import FlowCanvas from "../../../components/FlowCanvas";
 import { apiImageUrl } from "../../../lib/cards";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
@@ -684,9 +684,9 @@ export default function AdminContentsPage() {
             </h2>
 
             <p className="mt-3 max-w-2xl text-sm leading-6 text-[#a99dad]">
-              Сэдэв нүүр хуудсанд харагдана. Асуулт зөвхөн өмнөх хариултаас
-              нээгдэнэ. Хариулт бүрийн доорх «+ Дараагийн асуулт»-аар урсгалаа
-              хязгааргүй үргэлжлүүлнэ — алхам бүр тусдаа төлбөртэй.
+              Сэдэв нүүр хуудсанд харагдана. Хариулт бүрийн «+» эсвэл цэгээс
+              шугам татаж дараагийн асуулттай холбоно — урсгал хязгааргүй
+              үргэлжилнэ, алхам бүр тусдаа төлбөртэй.
             </p>
           </div>
 
@@ -721,8 +721,28 @@ export default function AdminContentsPage() {
         )}
 
         {/* НЭМЭХ / ЗАСАХ ФОРМ */}
+        {showEditor && view === "FLOW" && (
+          <div
+            className="flow-drawer-backdrop"
+            aria-hidden="true"
+            onClick={() => {
+              if (busy) return;
+              setShowEditor(false);
+              setEditingId(null);
+              setPendingLink(null);
+            }}
+          />
+        )}
         {showEditor && (
-          <section className="mb-10 rounded-2xl border border-[#b99a65]/35 bg-[#15101b] p-5 sm:p-8">
+          <section
+            role={view === "FLOW" ? "dialog" : undefined}
+            aria-label={view === "FLOW" ? "Карт засах" : undefined}
+            className={
+              view === "FLOW"
+                ? "flow-drawer"
+                : "mb-10 rounded-2xl border border-[#b99a65]/35 bg-[#15101b] p-5 sm:p-8"
+            }
+          >
             <div className="mb-7 flex items-center justify-between gap-3">
               <div>
                 <p className="text-[10px] tracking-[0.25em] text-[#a98c63]">
@@ -854,7 +874,11 @@ export default function AdminContentsPage() {
                   </p>
                 </div>
 
-                <div className="grid gap-5 lg:grid-cols-3">
+                <div
+                  className={
+                    view === "FLOW" ? "grid gap-5" : "grid gap-5 lg:grid-cols-3"
+                  }
+                >
                   {form.answers.map((answer, index) => (
                     <div
                       key={index}
@@ -1025,10 +1049,12 @@ export default function AdminContentsPage() {
         </div>
 
         {view === "FLOW" && (
-          <FlowBoard
+          <FlowCanvas
             contents={contents}
             busy={busy}
             onEdit={startEdit}
+            onDelete={deleteContent}
+            onCreateTopic={() => startCreate("TOPIC")}
             onLink={linkAnswer}
             onCreateNext={(answerId, label) =>
               startCreate("QUESTION", { answerId, label })
