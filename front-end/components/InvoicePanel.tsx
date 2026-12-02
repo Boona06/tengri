@@ -1,6 +1,6 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- QPay returns a base64 QR image and remote bank logos. */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Answer } from "../lib/cards";
 import { parseAnswer } from "../lib/cards";
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
@@ -20,10 +20,13 @@ export default function InvoicePanel({
   selectionId,
   price,
   onPaid,
+  autoStart = false,
 }: {
   selectionId: string;
   price: number;
   onPaid: (a: Answer) => void;
+  /** Create the invoice as soon as the panel opens (straight to the QR). */
+  autoStart?: boolean;
 }) {
   const [coupon, setCoupon] = useState("");
   const [couponOpen, setCouponOpen] = useState(false);
@@ -81,42 +84,31 @@ export default function InvoicePanel({
       setBusy(false);
     }
   }
+  const started = useRef(false);
+  useEffect(() => {
+    if (!autoStart || started.current) return;
+    started.current = true;
+    void Promise.resolve().then(() => run());
+    // Runs once on open; `run` reads the latest state itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoStart]);
   const banks = invoice?.providerData?.urls?.filter(safeLink) ?? [];
   return (
     <div className="mt-6">
       <p className="mb-5 text-3xl text-[#211d19]">
         {(invoice?.amount ?? price).toLocaleString("en-US")}₮
       </p>
-      {!invoice && (
-        <>
+      {!invoice &&
+        (busy ? (
+          <p role="status" className="pay-hint">QR бэлтгэж байна…</p>
+        ) : (
           <button
-            disabled={busy}
             className="oracle-button w-full"
             onClick={() => void run()}
           >
-            {busy ? "Бэлтгэж байна…" : "Төлөөд хариултаа харах"}
+            {autoStart && error ? "Дахин оролдох" : "Төлөөд хариултаа харах"}
           </button>
-          {couponOpen ? (
-            <input
-              className="pay-coupon"
-              aria-label="Купоны код"
-              placeholder="Купоны код"
-              autoFocus
-              value={coupon}
-              onChange={(e) => setCoupon(e.target.value.toUpperCase())}
-              maxLength={30}
-            />
-          ) : (
-            <button
-              type="button"
-              className="pay-coupon-toggle"
-              onClick={() => setCouponOpen(true)}
-            >
-              Купон код байгаа юу?
-            </button>
-          )}
-        </>
-      )}
+        ))}
       {invoice && (
         <>
           {invoice.providerData?.qr_image && (
@@ -162,6 +154,35 @@ export default function InvoicePanel({
             хүртэл хүчинтэй
           </p>
         </>
+      )}
+      {couponOpen ? (
+        <div className="pay-coupon-row">
+          <input
+            className="pay-coupon"
+            aria-label="Купоны код"
+            placeholder="Купоны код"
+            autoFocus
+            value={coupon}
+            onChange={(e) => setCoupon(e.target.value.toUpperCase())}
+            maxLength={30}
+          />
+          <button
+            type="button"
+            className="pay-coupon-apply"
+            disabled={busy || !coupon.trim()}
+            onClick={() => void run()}
+          >
+            Хэрэглэх
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="pay-coupon-toggle"
+          onClick={() => setCouponOpen(true)}
+        >
+          Купон код байгаа юу?
+        </button>
       )}
       {status && (
         <p role="status" className="mt-4 text-sm leading-7 text-[#786b59]">

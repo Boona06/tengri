@@ -96,3 +96,13 @@ export type AuditLog = Prisma.AuditLogModel
  * 
  */
 export type Image = Prisma.ImageModel
+/**
+ * Model VisitorQuestion
+ * 
+ */
+export type VisitorQuestion = Prisma.VisitorQuestionModel
+/**
+ * Model MatchRating
+ * 
+ */
+export type MatchRating = Prisma.MatchRatingModel

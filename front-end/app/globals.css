@@ -1224,7 +1224,6 @@ body {
 .oracle-dialog::backdrop { background:#11100eda; }
 #home .oracle-dialog .oracle-button { background:var(--tenger-ink); border-color:var(--tenger-ink); color:var(--tenger-paper); }
 #home .oracle-dialog .oracle-button:hover:not(:disabled) { background:var(--tenger-red); }
-.oracle-dialog .atlas-next { border-left:3px solid var(--tenger-red); }
 .studio-sidebar { background:var(--tenger-night); color:var(--tenger-paper); border-right-color:#d9b87844; }
 .studio-brand { display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:17px; letter-spacing:.03em; color:var(--tenger-paper); }
 .studio-brand span { color:var(--tenger-gold); }
@@ -1259,3 +1258,56 @@ body {
 .pay-bank img, .pay-bank span { width: 40px; height: 40px; border-radius: 10px; object-fit: contain; }
 .pay-bank span { display: grid; place-items: center; background: #efe6d6; color: #5a4a35; font-weight: 700; }
 .pay-bank small { font-size: 10px; line-height: 1.2; color: #5a4a35; text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+/* Coupon apply row */
+.pay-coupon-row { display: flex; gap: 8px; margin-top: 12px; }
+.pay-coupon-row .pay-coupon { margin-top: 0; flex: 1; }
+.pay-coupon-apply { padding: 0 16px; border-radius: 12px; background: #211d19; color: #fff; font-size: 13px; }
+.pay-coupon-apply:disabled { opacity: .5; }
+
+/* Next question drawn inside the answer */
+.atlas-next-draw { margin-top: 32px; padding: 22px 16px; border-radius: 20px; background: #ebe1cf; border: 1px solid #dccdb2; }
+
+/* Match rating */
+.match-rating { margin-top: 28px; padding: 20px; border-radius: 18px; background: #fff9ef; border: 1px solid #e6dccb; text-align: center; }
+.match-rating h3 { font-size: 15px; font-weight: 700; color: #211d19; }
+.match-value { margin: 10px 0 6px; display: flex; justify-content: center; align-items: baseline; gap: 10px; }
+.match-value strong { font-size: 30px; color: #211d19; }
+.match-value span { font-size: 13px; color: #786b59; }
+.match-rating input[type="range"] { width: 100%; height: 8px; appearance: none; border-radius: 999px; background: linear-gradient(90deg, #b08a4f var(--fill, 50%), #e6dccb var(--fill, 50%)); cursor: pointer; }
+.match-rating input[type="range"]::-webkit-slider-thumb { appearance: none; width: 24px; height: 24px; border-radius: 50%; background: #211d19; border: 3px solid #fff; box-shadow: 0 2px 8px #0003; }
+.match-rating input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #211d19; border: 3px solid #fff; }
+.match-scale { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11px; color: #8d7f6b; }
+.match-send { margin-top: 14px; padding: 10px 20px; border-radius: 999px; background: #211d19; color: #fff; font-size: 13px; }
+.match-send:disabled { opacity: .6; }
+.match-done { margin-top: 12px; font-size: 13px; color: #3d6b4a; }
+.match-error { margin-top: 8px; font-size: 12px; color: #b33; }
+
+/* Ask your own question */
+.atlas-ask { margin: 0 auto; max-width: 1170px; padding: 56px 24px 64px; display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 32px; align-items: center; }
+.atlas-ask-kicker { font-size: 11px; letter-spacing: 3px; color: #d9b878; }
+.atlas-ask h2 { margin-top: 10px; font-size: clamp(24px, 3vw, 34px); line-height: 1.2; color: #f4ead8; }
+.atlas-ask p { margin-top: 12px; font-size: 14px; line-height: 1.7; color: #c9bba3; }
+.atlas-ask form, .atlas-ask-done { padding: 18px; border-radius: 20px; background: #f3ead9; color: #211d19; }
+.atlas-ask textarea { width: 100%; resize: vertical; min-height: 96px; padding: 14px; border-radius: 14px; border: 1px solid #dccdb2; background: #fff; color: #211d19; font-size: 14px; line-height: 1.6; }
+.atlas-ask-row { margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.atlas-ask-row small { font-size: 11px; color: #8d7f6b; }
+.atlas-ask-row button, .atlas-ask-done button { padding: 11px 20px; border-radius: 999px; background: #211d19; color: #fff; font-size: 13px; }
+.atlas-ask-row button:disabled { opacity: .5; }
+.atlas-ask-done p { color: #786b59; margin: 6px 0 14px; }
+.atlas-ask-error { color: #b33 !important; font-size: 12px !important; }
+@media (max-width: 800px) { .atlas-ask { grid-template-columns: 1fr; padding: 40px 16px 48px; gap: 18px; } }
+
+/* Admin: visitor voice */
+.voice-q { align-items: flex-start; gap: 12px; }
+.voice-q strong { display: block; font-weight: 600; line-height: 1.5; }
+.voice-q.is-new strong::before { content: "● "; color: #2f7de1; }
+.voice-q.is-done { opacity: .6; }
+.voice-actions { display: flex; gap: 6px; flex: none; }
+.voice-actions .studio-btn { padding: 8px 12px; font-size: 12px; }
+.voice-bar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(80px, 1.2fr) 48px; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #e3e6e0; }
+.voice-bar small { display: block; font-size: 11px; color: #7a8c83; }
+.voice-track { height: 8px; border-radius: 999px; background: #e8ece4; overflow: hidden; }
+.voice-track span { display: block; height: 100%; border-radius: inherit; background: #244b43; }
+.voice-bar strong { text-align: right; }
+.voice-sub { margin-top: 26px; font-size: 16px !important; }

@@ -75,6 +75,27 @@ async function mockApi(
       });
       return;
     }
+    if (url.pathname.startsWith("/api/journey/voice/")) {
+      await route.fulfill({ headers, json: { success: true, data: [] } });
+      return;
+    }
+    if (url.pathname === "/api/journey/invoice") {
+      await route.fulfill({
+        headers,
+        json: {
+          success: true,
+          data: {
+            id: "invoice-1",
+            amount: 3000,
+            mode: "mock",
+            status: "PENDING",
+            expiresAt: new Date(Date.now() + 1800000).toISOString(),
+            providerData: null,
+          },
+        },
+      });
+      return;
+    }
     const payload = route.request().postDataJSON();
     const id = payload.answerId as string;
     if (!state.fail && state.revealed.length && !state.revealed.includes(id)) {
@@ -201,7 +222,7 @@ for (const choice of [1, 2, 3]) {
     }
     expect(api.revealed).toHaveLength(1);
     await expect(answer.getByRole("region", { name: "Үргэлжлүүлэх асуултууд" })).toBeVisible();
-    await expect(answer.locator(".atlas-next")).toHaveCount(3);
+    await expect(answer.locator(".atlas-next")).toHaveCount(2);
     if (choice === 1) await page.screenshot({ path: "test-results/atlas-answer.png" });
     await expect(answer).toContainText(`БАТАЛГААТ ХАРИУЛТ ${api.revealed[0]}`);
     await page.getByRole("button", { name: "Түр завсарлах" }).click();
@@ -238,8 +259,9 @@ test("second card stays locked without requesting its answer", async ({
   await expect(
     page.getByRole("dialog", { name: "Картын төлбөр" }),
   ).toContainText("3,000₮");
+  // Straight to payment: the invoice is created without an extra click.
   await expect(
-    page.getByRole("button", { name: "Төлөөд хариултаа харах" }),
+    page.getByRole("button", { name: "Төлсөн, хариултаа харах" }),
   ).toBeVisible();
   expect(api.revealed).toHaveLength(1);
 });
@@ -312,12 +334,11 @@ test("answer leads to the configured next question without bypassing payment", a
   await expect(
     page.getByRole("dialog", { name: "Таны хариулт" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: /ДАРААГИЙН АСУУЛТ/ }).click();
-  await expect(
-    page.getByRole("dialog", { name: "Гурван хариултаас сонгох" }),
-  ).toContainText("Тестийн карт 2");
-  await page
-    .getByRole("button", { name: "Нууц карт 1 сонгох", exact: true })
+  // The next question's three cards sit right inside the answer.
+  const answer = page.getByRole("dialog", { name: "Таны хариулт" });
+  await expect(answer).toContainText("Тестийн карт 2");
+  await answer
+    .getByRole("button", { name: "Дараагийн нууц карт 1 сонгох", exact: true })
     .click();
   await expect(
     page.getByRole("dialog", { name: "Картын төлбөр" }),
@@ -422,7 +443,10 @@ test("follow-up questions stay off the home page but open from the linked answer
     .getByRole("button", { name: "Нууц карт 1 сонгох", exact: true })
     .click();
   const answer = page.getByRole("dialog", { name: "Таны хариулт" });
-  await expect(answer.getByRole("button", { name: /АЛХАМ 2/ })).toContainText(
-    "Тестийн карт 2",
-  );
+  await expect(
+    answer.locator(".atlas-next-draw", { hasText: "АЛХАМ 2" }),
+  ).toContainText("Тестийн карт 2");
+  await expect(
+    answer.getByRole("group", { name: "Дараагийн асуултын нууц картууд" }).getByRole("button"),
+  ).toHaveCount(3);
 });

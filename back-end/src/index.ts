@@ -15,6 +15,7 @@ import { prisma } from "./lib/prisma.ts";
 import { createAdminContentsRouter } from "./routes/admin-contents.ts";
 import { createPublicContentsRouter } from "./routes/public-contents.ts";
 import { createImageServeRouter, createImageUploadRouter } from "./routes/images.ts";
+import { createAdminVoiceRouter, createVoiceRouter } from "./routes/voice.ts";
 
 const app = express();
 if (process.env.VERCEL) app.set("trust proxy", 1);
@@ -133,6 +134,7 @@ app.get("/api/health", async (_req, res) => {
 app.post("/api/contents/:contentId/answers/:answerId/reveal", (_req, res) => {
   res.status(410).json({ success: false, message: "Хуудсаа шинэчилнэ үү." });
 });
+app.use("/api/journey/voice", createVoiceRouter());
 app.use("/api/journey", createJourneyRouter());
 app.use("/api/contents", createPublicContentsRouter(prisma));
 app.use("/api/images", createImageServeRouter(prisma));
@@ -307,6 +309,7 @@ app.post("/api/admin/logout", (_req, res) => {
 app.use("/api/admin/contents", createAdminContentsRouter(requireAdmin));
 app.use("/api/admin/uploads", createImageUploadRouter(prisma, requireAdmin));
 app.use("/api/admin/operations", createOperationsRouter(requireAdmin));
+app.use("/api/admin/voice", createAdminVoiceRouter(requireAdmin));
 app.post(
   "/api/admin/payments/:id/mock-confirm",
   requireAdmin,

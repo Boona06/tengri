@@ -163,7 +163,15 @@ export function createJourneyRouter() {
           expiresAt: { gt: new Date() },
         },
       });
-      if (old) return { ...old, createInvoice: false };
+      // Same invoice unless the visitor now brings a different coupon; then the
+      // open one is expired (still settled if it gets paid) and replaced.
+      if (old && (d.coupon ?? null) === (old.couponCode ?? null))
+        return { ...old, createInvoice: false };
+      if (old)
+        await tx.payment.update({
+          where: { id: old.id },
+          data: { status: "EXPIRED", expiresAt: new Date() },
+        });
       const settings = await tx.siteSettings.findUniqueOrThrow({
         where: { id: "main" },
       });

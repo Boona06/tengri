@@ -165,3 +165,27 @@ model Image {
   data      Bytes
   createdAt DateTime @default(now())
 }
+
+// A question a visitor wants answered; admins turn good ones into cards.
+model VisitorQuestion {
+  id        String   @id @default(cuid())
+  visitorId String
+  text      String   @db.Text
+  status    String   @default("NEW") // NEW | READ | DONE
+  createdAt DateTime @default(now())
+  @@index([createdAt])
+}
+
+// How well a revealed answer matched, 0–100, one per visitor and card.
+model MatchRating {
+  id        String   @id @default(cuid())
+  visitorId String
+  contentId String
+  answerId  String
+  title     String
+  score     Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([visitorId, contentId])
+  @@index([contentId])
+}

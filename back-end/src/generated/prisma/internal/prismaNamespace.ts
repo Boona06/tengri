@@ -407,7 +407,9 @@ export const ModelName = {
   Selection: 'Selection',
   Payment: 'Payment',
   AuditLog: 'AuditLog',
-  Image: 'Image'
+  Image: 'Image',
+  VisitorQuestion: 'VisitorQuestion',
+  MatchRating: 'MatchRating'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -423,7 +425,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "content" | "answer" | "adminUser" | "siteSettings" | "visitor" | "visit" | "coupon" | "selection" | "payment" | "auditLog" | "image"
+    modelProps: "content" | "answer" | "adminUser" | "siteSettings" | "visitor" | "visit" | "coupon" | "selection" | "payment" | "auditLog" | "image" | "visitorQuestion" | "matchRating"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1241,6 +1243,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    VisitorQuestion: {
+      payload: Prisma.$VisitorQuestionPayload<ExtArgs>
+      fields: Prisma.VisitorQuestionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.VisitorQuestionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisitorQuestionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.VisitorQuestionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisitorQuestionPayload>
+        }
+        findFirst: {
+          args: Prisma.VisitorQuestionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisitorQuestionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.VisitorQuestionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisitorQuestionPayload>
+        }
+        findMany: {
+          args: Prisma.VisitorQuestionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisitorQuestionPayload>[]
+        }
+        create: {
+          args: Prisma.VisitorQuestionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisitorQuestionPayload>
+        }
+        createMany: {
+          args: Prisma.VisitorQuestionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.VisitorQuestionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisitorQuestionPayload>[]
+        }
+        delete: {
+          args: Prisma.VisitorQuestionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisitorQuestionPayload>
+        }
+        update: {
+          args: Prisma.VisitorQuestionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisitorQuestionPayload>
+        }
+        deleteMany: {
+          args: Prisma.VisitorQuestionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.VisitorQuestionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.VisitorQuestionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisitorQuestionPayload>[]
+        }
+        upsert: {
+          args: Prisma.VisitorQuestionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisitorQuestionPayload>
+        }
+        aggregate: {
+          args: Prisma.VisitorQuestionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateVisitorQuestion>
+        }
+        groupBy: {
+          args: Prisma.VisitorQuestionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VisitorQuestionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.VisitorQuestionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VisitorQuestionCountAggregateOutputType> | number
+        }
+      }
+    }
+    MatchRating: {
+      payload: Prisma.$MatchRatingPayload<ExtArgs>
+      fields: Prisma.MatchRatingFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.MatchRatingFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MatchRatingPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.MatchRatingFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MatchRatingPayload>
+        }
+        findFirst: {
+          args: Prisma.MatchRatingFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MatchRatingPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.MatchRatingFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MatchRatingPayload>
+        }
+        findMany: {
+          args: Prisma.MatchRatingFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MatchRatingPayload>[]
+        }
+        create: {
+          args: Prisma.MatchRatingCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MatchRatingPayload>
+        }
+        createMany: {
+          args: Prisma.MatchRatingCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.MatchRatingCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MatchRatingPayload>[]
+        }
+        delete: {
+          args: Prisma.MatchRatingDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MatchRatingPayload>
+        }
+        update: {
+          args: Prisma.MatchRatingUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MatchRatingPayload>
+        }
+        deleteMany: {
+          args: Prisma.MatchRatingDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.MatchRatingUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.MatchRatingUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MatchRatingPayload>[]
+        }
+        upsert: {
+          args: Prisma.MatchRatingUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MatchRatingPayload>
+        }
+        aggregate: {
+          args: Prisma.MatchRatingAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateMatchRating>
+        }
+        groupBy: {
+          args: Prisma.MatchRatingGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.MatchRatingGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.MatchRatingCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.MatchRatingCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1424,6 +1574,31 @@ export const ImageScalarFieldEnum = {
 } as const
 
 export type ImageScalarFieldEnum = (typeof ImageScalarFieldEnum)[keyof typeof ImageScalarFieldEnum]
+
+
+export const VisitorQuestionScalarFieldEnum = {
+  id: 'id',
+  visitorId: 'visitorId',
+  text: 'text',
+  status: 'status',
+  createdAt: 'createdAt'
+} as const
+
+export type VisitorQuestionScalarFieldEnum = (typeof VisitorQuestionScalarFieldEnum)[keyof typeof VisitorQuestionScalarFieldEnum]
+
+
+export const MatchRatingScalarFieldEnum = {
+  id: 'id',
+  visitorId: 'visitorId',
+  contentId: 'contentId',
+  answerId: 'answerId',
+  title: 'title',
+  score: 'score',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type MatchRatingScalarFieldEnum = (typeof MatchRatingScalarFieldEnum)[keyof typeof MatchRatingScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -1774,6 +1949,8 @@ export type GlobalOmitConfig = {
   payment?: Prisma.PaymentOmit
   auditLog?: Prisma.AuditLogOmit
   image?: Prisma.ImageOmit
+  visitorQuestion?: Prisma.VisitorQuestionOmit
+  matchRating?: Prisma.MatchRatingOmit
 }
 
 /* Types for Logging */

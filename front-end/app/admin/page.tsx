@@ -37,6 +37,15 @@ type Payment = {
   couponCode: string | null;
   selection: { title: string };
 };
+type Voice = {
+  questions: { id: string; text: string; status: string; createdAt: string }[];
+  ratings: {
+    average: number;
+    count: number;
+    recent: { id: string; title: string; score: number; updatedAt: string }[];
+    perCard: { contentId: string; title: string; average: number; count: number }[];
+  };
+};
 type Report = {
   visitors: number;
   visits: number;
@@ -98,10 +107,15 @@ function Dashboard() {
     new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Ulaanbaatar" }),
   );
   const [filter, setFilter] = useState("ALL");
+  const [voice, setVoice] = useState<Voice | null>(null);
   const load = useCallback(async () => {
     const m = (await api("/api/admin/me")).admin as Admin;
     setMe(m);
     setSettings((await api("/api/admin/operations/settings")).data);
+    // Visitor questions/ratings are useful to every role; never block the dashboard on them.
+    void api("/api/admin/voice")
+      .then((v) => setVoice(v.data))
+      .catch(() => setVoice(null));
     if (m.role === "ADMIN") {
       const [a, b, c, d] = await Promise.all([
         api("/api/admin/operations/report?range=" + range + "&date=" + date),
@@ -154,6 +168,7 @@ function Dashboard() {
           ["team", "Баг ба эрх", "◎"],
         ]
       : []),
+    ["voice", "Хэрэглэгчийн дуу хоолой", "✉"],
     ["account", "Миний тохиргоо", "⚙"],
   ];
   if (!me)
@@ -736,6 +751,128 @@ function Dashboard() {
                 </div>
               ))}
             </section>
+          </>
+        )}
+        {tab === "voice" && (
+          <>
+            <div className="studio-stats">
+              <article>
+                <small>Дундаж таарц</small>
+                <strong>{voice ? voice.ratings.average + "%" : "—"}</strong>
+              </article>
+              <article>
+                <small>Үнэлгээ өгсөн</small>
+                <strong>{voice?.ratings.count ?? 0}</strong>
+              </article>
+              <article>
+                <small>Шинэ асуулт</small>
+                <strong>
+                  {voice?.questions.filter((q) => q.status === "NEW").length ?? 0}
+                </strong>
+              </article>
+            </div>
+            <div className="studio-grid-2">
+              <section className="studio-panel">
+                <h2>Хэрэглэгчийн асуултууд</h2>
+                <p>Сайт дээрээс хэрэглэгчдийн илгээсэн асуулт. Сайныг нь карт болгоорой.</p>
+                {!voice || voice.questions.length === 0 ? (
+                  <p>Одоогоор асуулт ирээгүй байна.</p>
+                ) : (
+                  voice.questions.map((q) => (
+                    <div
+                      className={"studio-row voice-q is-" + q.status.toLowerCase()}
+                      key={q.id}
+                    >
+                      <div>
+                        <strong>{q.text}</strong>
+                        <small>
+                          {new Date(q.createdAt).toLocaleString("mn-MN", {
+                            timeZone: "Asia/Ulaanbaatar",
+                          })}{" "}
+                          ·{" "}
+                          {q.status === "NEW"
+                            ? "Шинэ"
+                            : q.status === "READ"
+                              ? "Уншсан"
+                              : "Карт болгосон"}
+                        </small>
+                      </div>
+                      <div className="voice-actions">
+                        {q.status !== "DONE" && (
+                          <button
+                            disabled={busy}
+                            className="studio-btn secondary"
+                            onClick={() =>
+                              void act(
+                                () =>
+                                  api("/api/admin/voice/questions/" + q.id, "PATCH", {
+                                    status: q.status === "NEW" ? "READ" : "DONE",
+                                  }),
+                                "Шинэчиллээ.",
+                              )
+                            }
+                          >
+                            {q.status === "NEW" ? "Уншсан" : "Карт болгосон"}
+                          </button>
+                        )}
+                        <button
+                          disabled={busy}
+                          className="studio-btn secondary"
+                          aria-label="Асуулт устгах"
+                          onClick={() => {
+                            if (window.confirm("Энэ асуултыг устгах уу?"))
+                              void act(
+                                () => api("/api/admin/voice/questions/" + q.id, "DELETE"),
+                                "Устгалаа.",
+                              );
+                          }}
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </section>
+              <section className="studio-panel">
+                <h2>Хариулт хэр таарсан бэ?</h2>
+                <p>Хэрэглэгчид хариултаа уншаад өгсөн хувь. Карт бүрийн дундаж.</p>
+                {!voice || voice.ratings.perCard.length === 0 ? (
+                  <p>Одоогоор үнэлгээ алга.</p>
+                ) : (
+                  voice.ratings.perCard.map((c) => (
+                    <div className="voice-bar" key={c.contentId}>
+                      <div>
+                        <span>{c.title}</span>
+                        <small>{c.count} үнэлгээ</small>
+                      </div>
+                      <div className="voice-track" aria-hidden="true">
+                        <span style={{ width: c.average + "%" }} />
+                      </div>
+                      <strong>{c.average}%</strong>
+                    </div>
+                  ))
+                )}
+                {voice && voice.ratings.recent.length > 0 && (
+                  <>
+                    <h2 className="voice-sub">Сүүлийн үнэлгээнүүд</h2>
+                    {voice.ratings.recent.slice(0, 10).map((r) => (
+                      <div className="studio-row" key={r.id}>
+                        <span>
+                          {r.title}
+                          <small>
+                            {new Date(r.updatedAt).toLocaleString("mn-MN", {
+                              timeZone: "Asia/Ulaanbaatar",
+                            })}
+                          </small>
+                        </span>
+                        <strong>{r.score}%</strong>
+                      </div>
+                    ))}
+                  </>
+                )}
+              </section>
+            </div>
           </>
         )}
         {tab === "account" && (

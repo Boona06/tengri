@@ -61,7 +61,9 @@ export const ModelName = {
   Selection: 'Selection',
   Payment: 'Payment',
   AuditLog: 'AuditLog',
-  Image: 'Image'
+  Image: 'Image',
+  VisitorQuestion: 'VisitorQuestion',
+  MatchRating: 'MatchRating'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -224,6 +226,31 @@ export const ImageScalarFieldEnum = {
 } as const
 
 export type ImageScalarFieldEnum = (typeof ImageScalarFieldEnum)[keyof typeof ImageScalarFieldEnum]
+
+
+export const VisitorQuestionScalarFieldEnum = {
+  id: 'id',
+  visitorId: 'visitorId',
+  text: 'text',
+  status: 'status',
+  createdAt: 'createdAt'
+} as const
+
+export type VisitorQuestionScalarFieldEnum = (typeof VisitorQuestionScalarFieldEnum)[keyof typeof VisitorQuestionScalarFieldEnum]
+
+
+export const MatchRatingScalarFieldEnum = {
+  id: 'id',
+  visitorId: 'visitorId',
+  contentId: 'contentId',
+  answerId: 'answerId',
+  title: 'title',
+  score: 'score',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type MatchRatingScalarFieldEnum = (typeof MatchRatingScalarFieldEnum)[keyof typeof MatchRatingScalarFieldEnum]
 
 
 export const SortOrder = {

@@ -7,6 +7,8 @@ import Modal from "../components/Modal";
 import TengerMark from "../components/TengerMark";
 import TarotFace from "../components/TarotFace";
 import ReadableText from "../components/ReadableText";
+import MatchRating from "../components/MatchRating";
+import AskBox from "../components/AskBox";
 import {
   FLIP_DURATION_MS,
   parseAnswer,
@@ -79,6 +81,8 @@ export default function Home() {
   const trigger = useRef<HTMLElement | null>(null);
   const reduced = useReducedMotion();
   const [step, setStep] = useState(1);
+  // Face-down cards of the linked next question, shown inside the answer.
+  const [nextOptions, setNextOptions] = useState<Answer[]>([]);
   const openedCount = Object.keys(openedAnswers).length;
   const modalOpen = !!(pickerCard || selectedCard || paymentCard);
   // Topics are the entry points shown on the home page; questions are reached
@@ -169,13 +173,22 @@ export default function Home() {
     };
   }, [reload]);
 
+  function showAnswer(card: Card, answer: Answer) {
+    const nextId =
+      card.answers.find((a) => a.id === answer.id)?.nextContentId ||
+      answer.nextContentId;
+    const next = cards.find((c) => c.id === nextId && c.id !== card.id);
+    setNextOptions(next ? shuffle(next.answers) : []);
+    setSelectedCard({ card, answer });
+  }
+
   function chooseTopic(card: Card, continuing = false) {
     if (selecting.current || (modalOpen && !continuing)) return;
     if (!continuing) trigger.current = document.activeElement as HTMLElement;
     setStep((current) => (continuing ? current + 1 : 1));
     setError("");
     if (openedAnswers[card.id]) {
-      setSelectedCard({ card, answer: openedAnswers[card.id] });
+      showAnswer(card, openedAnswers[card.id]);
       return;
     }
     selecting.current = true;
@@ -192,10 +205,12 @@ export default function Home() {
   }
 
   function chooseHiddenCard(index: number) {
-    if (!pickerCard || revealingIndex !== null || selecting.current) return;
-    const card = pickerCard;
-    const answer = drawOptions[index];
-    if (!answer) return;
+    if (pickerCard) reveal(pickerCard, drawOptions[index], index, false);
+  }
+
+  /** Flip one face-down card; `advance` = picked from the answer's "next" row. */
+  function reveal(card: Card, answer: Answer | undefined, index: number, advance: boolean) {
+    if (!answer || revealingIndex !== null || selecting.current) return;
     selecting.current = true;
     setRevealingIndex(index);
     setError("");
@@ -219,8 +234,10 @@ export default function Home() {
           const result = await response.json();
           if (controller.signal.aborted || requestId !== sequence.current)
             return;
+          if (advance) setStep((v) => v + 1);
           if (response.status === 402) {
             setPickerCard(null);
+            setSelectedCard(null);
             setPaymentCard({
               card,
               answer,
@@ -234,7 +251,7 @@ export default function Home() {
 
           setOpenedAnswers((current) => ({ ...current, [card.id]: revealed }));
           setPickerCard(null);
-          setSelectedCard({ card, answer: revealed });
+          showAnswer(card, revealed);
         } catch (err) {
           if (!controller.signal.aborted && requestId === sequence.current)
             setError(
@@ -296,13 +313,13 @@ export default function Home() {
       <section className="atlas-intro">
         <div>
           <h1>
-            Нэг асуулт.
+            Асуудлынхаа
             <br />
-            <em>Олон боломж.</em>
+            <em>цаад учрыг ол.</em>
           </h1>
           <p>
-            Сонирхсон сэдвээ сонгоод гурван картаас нэгийг нээ. Хариултын дараа
-            дараагийн асуултаар үргэлжлүүлж болно.
+            Далд ертөнц танд юу хэлэх гэж байна вэ? Сэдвээ сонгоод гурван нууц
+            картаас нэгийг эргүүл — карт бүр өөрийн гэсэн зурвастай.
           </p>
         </div>
           <div className="atlas-hero-art">
@@ -403,6 +420,7 @@ export default function Home() {
           </button>
         )}
       </section>
+      <AskBox apiUrl={API_URL} />
       <footer className="atlas-footer">
         <strong>{settings.siteName}</strong>
         <p>
@@ -497,6 +515,11 @@ export default function Home() {
             </h3>
           )}
           <ReadableText key={selectedCard.answer.id} text={selectedCard.answer.text ?? ""} className="mt-6 whitespace-pre-wrap text-left text-base leading-8 text-[#786b59]" />
+          <MatchRating
+            key={"rate-" + selectedCard.card.id}
+            apiUrl={API_URL}
+            contentId={selectedCard.card.id}
+          />
           {(() => {
             const current = selectedCard.card;
             const nextId =
@@ -519,25 +542,70 @@ export default function Home() {
             };
             return (
               <section className="atlas-continuation" aria-label="Үргэлжлүүлэх асуултууд">
-                <h3 className="mt-8 text-lg font-semibold">
-                  {next ? "Үргэлжлүүлэх үү?" : "Өөр сэдэв сонирхох уу?"}
-                </h3>
-                <div className="atlas-suggestions">
-                  {next && (
-                    <button className="atlas-next primary" onClick={() => go(next)}>
-                      <small>ДАРААГИЙН АСУУЛТ · АЛХАМ {step + 1}</small>
-                      <strong>{next.title}</strong>
-                      <span>{priceLabel(next)} · Үргэлжлүүлэх ↗</span>
-                    </button>
-                  )}
-                  {others.map((other) => (
-                    <button key={other.id} className="atlas-next" onClick={() => go(other)}>
-                      <small>ШИНЭ СЭДЭВ</small>
-                      <strong>{other.title}</strong>
-                      <span>{priceLabel(other)} ↗</span>
-                    </button>
-                  ))}
-                </div>
+                {next && (
+                  <div className="atlas-next-draw">
+                    <p className="eyebrow">ДАРААГИЙН АСУУЛТ · АЛХАМ {step + 1}</p>
+                    <h3 className="mt-3 text-xl text-[#211d19]">{next.title}</h3>
+                    {next.question && next.question !== next.title && (
+                      <p className="mt-2 text-sm leading-7 text-[#786b59]">{next.question}</p>
+                    )}
+                    {openedAnswers[next.id] ? (
+                      <button className="oracle-button mt-5" onClick={() => go(next)}>
+                        Нээсэн хариултаа унших
+                      </button>
+                    ) : (
+                      <>
+                        <p className="mt-3 text-xs text-[#786b59]">
+                          Нэг картаа эргүүл · {priceLabel(next)}
+                        </p>
+                        <div className="mx-auto mt-5 grid max-w-[400px] grid-cols-3 gap-3 sm:gap-4" role="group" aria-label="Дараагийн асуултын нууц картууд">
+                          {nextOptions.map((answer, index) => (
+                            <button
+                              key={answer.id}
+                              type="button"
+                              aria-label={"Дараагийн нууц карт " + (index + 1) + " сонгох"}
+                              aria-busy={revealingIndex === index}
+                              disabled={revealingIndex !== null}
+                              onClick={() => reveal(next, answer, index, true)}
+                              className={"answer-choice " + (revealingIndex === index ? "is-flipping" : "")}
+                            >
+                              <span className="flat-flip">
+                                <span className="flat-front">
+                                  <TarotFace image={answer.imageUrl} symbol={answer.iconName} title={"Сонголт " + (index + 1)} />
+                                </span>
+                                <span className="flat-back">
+                                  <TarotFace image={answer.backImageUrl} symbol={answer.iconName} title={"Сонголт " + (index + 1)} back />
+                                </span>
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                        {revealingIndex !== null && (
+                          <p role="status" className="mt-4 text-sm text-[#211d19]">Хариултыг нээж байна…</p>
+                        )}
+                        {error && (
+                          <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>
+                        )}
+                      </>
+                    )}
+                  </div>
+                )}
+                {others.length > 0 && (
+                  <>
+                    <h3 className="mt-8 text-base font-semibold">
+                      {next ? "Эсвэл өөр сэдэв" : "Өөр сэдэв сонирхох уу?"}
+                    </h3>
+                    <div className="atlas-suggestions">
+                      {others.map((other) => (
+                        <button key={other.id} className="atlas-next" onClick={() => go(other)}>
+                          <small>ШИНЭ СЭДЭВ</small>
+                          <strong>{other.title}</strong>
+                          <span>{priceLabel(other)} ↗</span>
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
               </section>
             );
           })()}
@@ -557,18 +625,19 @@ export default function Home() {
             {paymentCard.card.title}
           </h2>
           <p className="mt-4 text-sm leading-7 text-[#786b59]">
-            Энэ картын хариултыг нээхэд төлбөр шаардлагатай.
+            Төлөөд хариултаа шууд аваарай.
           </p>
           {paymentCard.selectionId && (
             <InvoicePanel
               selectionId={paymentCard.selectionId}
               price={settings.cardPriceMnt}
+              autoStart
               onPaid={(answer) => {
                 setOpenedAnswers((current) => ({
                   ...current,
                   [paymentCard.card.id]: answer,
                 }));
-                setSelectedCard({ card: paymentCard.card, answer });
+                showAnswer(paymentCard.card, answer);
                 setPaymentCard(null);
               }}
             />
