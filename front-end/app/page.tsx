@@ -295,7 +295,6 @@ export default function Home() {
       </header>
       <section className="atlas-intro">
         <div>
-          <span className="atlas-kicker">УУЛ · УС · САР</span>
           <h1>
             Нэг асуулт.
             <br />

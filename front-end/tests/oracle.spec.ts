@@ -239,7 +239,7 @@ test("second card stays locked without requesting its answer", async ({
     page.getByRole("dialog", { name: "Картын төлбөр" }),
   ).toContainText("3,000₮");
   await expect(
-    page.getByRole("button", { name: "Нэхэмжлэх үүсгэх" }),
+    page.getByRole("button", { name: "Төлөөд хариултаа харах" }),
   ).toBeVisible();
   expect(api.revealed).toHaveLength(1);
 });

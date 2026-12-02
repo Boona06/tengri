@@ -1,20 +1,21 @@
 "use client";
-/* eslint-disable @next/next/no-img-element -- QPay returns a base64 QR image. */
+/* eslint-disable @next/next/no-img-element -- QPay returns a base64 QR image and remote bank logos. */
 import { useState } from "react";
 import type { Answer } from "../lib/cards";
 import { parseAnswer } from "../lib/cards";
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
+type BankLink = { name: string; link: string; description?: string; logo?: string };
 type Invoice = {
   id: string;
   amount: number;
   status: string;
   mode: string;
   expiresAt: string;
-  providerData: {
-    qr_image?: string;
-    urls?: { name: string; link: string; description?: string }[];
-  } | null;
+  providerData: { qr_image?: string; urls?: BankLink[] } | null;
 };
+const safeLink = (u: BankLink) => !/^(javascript|data|vbscript):/i.test(u.link);
+const safeLogo = (src?: string) => (src && /^https:\/\//i.test(src) ? src : null);
+
 export default function InvoicePanel({
   selectionId,
   price,
@@ -25,25 +26,27 @@ export default function InvoicePanel({
   onPaid: (a: Answer) => void;
 }) {
   const [coupon, setCoupon] = useState("");
+  const [couponOpen, setCouponOpen] = useState(false);
   const [invoice, setInvoice] = useState<Invoice | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
-  async function run(check = false) {
-    if (busy) return;
+  async function run(checkId?: string, force = false) {
+    if (busy && !force) return;
+    const check = !!checkId;
     setBusy(true);
     setError("");
     try {
       const r = await fetch(
         API +
           "/api/journey/" +
-          (check ? "payment/" + invoice!.id + "/check" : "invoice"),
+          (check ? "payment/" + checkId + "/check" : "invoice"),
         {
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(
-            check ? {} : { selectionId, coupon: coupon || undefined },
+            check ? {} : { selectionId, coupon: coupon.trim() || undefined },
           ),
         },
       );
@@ -56,15 +59,20 @@ export default function InvoicePanel({
         }
         setStatus(
           d.data.status === "EXPIRED"
-            ? "Нэхэмжлэхийн хугацаа дууссан. Цонхоо хаагаад дахин сонгоно уу."
-            : "Төлбөр хараахан баталгаажаагүй байна.",
+            ? "Хугацаа дууссан. Цонхоо хаагаад дахин сонгоно уу."
+            : "Төлбөр хараахан ирээгүй байна. Төлсний дараа дахин шалгана уу.",
         );
       } else {
+        // A 100% coupon unlocks right away — no invoice to show.
+        if (d.data.status === "PAID") {
+          setInvoice(d.data);
+          return void (await run(d.data.id, true));
+        }
         setInvoice(d.data);
         setStatus(
           d.data.mode === "mock"
-            ? "Тестийн горим — бодит мөнгө авахгүй. Админ тестийн төлбөрийг баталсны дараа шалгана уу."
-            : "Нэхэмжлэх бэлэн.",
+            ? "Тестийн горим — бодит мөнгө авахгүй."
+            : "",
         );
       }
     } catch (e) {
@@ -73,6 +81,7 @@ export default function InvoicePanel({
       setBusy(false);
     }
   }
+  const banks = invoice?.providerData?.urls?.filter(safeLink) ?? [];
   return (
     <div className="mt-6">
       <p className="mb-5 text-3xl text-[#211d19]">
@@ -80,23 +89,32 @@ export default function InvoicePanel({
       </p>
       {!invoice && (
         <>
-          <label className="block text-left text-sm text-[#786b59]">
-            Купон байгаа юу?
-            <input
-              className="mt-2 mb-4 w-full rounded-xl border border-[#a28aba55] bg-[#171020] p-3 uppercase"
-              placeholder="Купоны код"
-              value={coupon}
-              onChange={(e) => setCoupon(e.target.value)}
-              maxLength={30}
-            />
-          </label>
           <button
             disabled={busy}
             className="oracle-button w-full"
             onClick={() => void run()}
           >
-            Нэхэмжлэх үүсгэх
+            {busy ? "Бэлтгэж байна…" : "Төлөөд хариултаа харах"}
           </button>
+          {couponOpen ? (
+            <input
+              className="pay-coupon"
+              aria-label="Купоны код"
+              placeholder="Купоны код"
+              autoFocus
+              value={coupon}
+              onChange={(e) => setCoupon(e.target.value.toUpperCase())}
+              maxLength={30}
+            />
+          ) : (
+            <button
+              type="button"
+              className="pay-coupon-toggle"
+              onClick={() => setCouponOpen(true)}
+            >
+              Купон код байгаа юу?
+            </button>
+          )}
         </>
       )}
       {invoice && (
@@ -104,29 +122,44 @@ export default function InvoicePanel({
           {invoice.providerData?.qr_image && (
             <img
               alt="QPay төлбөрийн QR"
-              className="mx-auto my-5 w-52 rounded-xl bg-white p-3"
+              className="mx-auto my-4 w-52 rounded-xl bg-white p-3"
               src={"data:image/png;base64," + invoice.providerData.qr_image}
             />
           )}
-          <div className="flex flex-wrap justify-center gap-2">
-            {invoice.providerData?.urls
-              ?.filter((u) => !/^(javascript|data|vbscript):/i.test(u.link))
-              .map((u) => (
-                <a key={u.name} className="oracle-button" href={u.link}>
-                  {u.description || u.name}
-                </a>
-              ))}
-          </div>
+          {banks.length > 0 && (
+            <>
+              <p className="pay-hint">QR уншуулах эсвэл банкаа сонго</p>
+              <div className="pay-banks">
+                {banks.map((u) => {
+                  const logo = safeLogo(u.logo);
+                  const label = u.description || u.name;
+                  return (
+                    <a key={u.name} href={u.link} className="pay-bank" title={label}>
+                      {logo ? (
+                        <img src={logo} alt="" loading="lazy" />
+                      ) : (
+                        <span aria-hidden="true">{label.slice(0, 1)}</span>
+                      )}
+                      <small>{label}</small>
+                    </a>
+                  );
+                })}
+              </div>
+            </>
+          )}
           <button
             disabled={busy}
             className="oracle-button mt-5 w-full"
-            onClick={() => void run(true)}
+            onClick={() => void run(invoice.id)}
           >
-            {busy ? "Шалгаж байна…" : "Төлбөр шалгах"}
+            {busy ? "Шалгаж байна…" : "Төлсөн, хариултаа харах"}
           </button>
           <p className="mt-3 text-xs text-[#786b59]">
-            Хүчинтэй хугацаа:{" "}
-            {new Date(invoice.expiresAt).toLocaleTimeString("mn-MN")}
+            {new Date(invoice.expiresAt).toLocaleTimeString("mn-MN", {
+              hour: "2-digit",
+              minute: "2-digit",
+            })}{" "}
+            хүртэл хүчинтэй
           </p>
         </>
       )}

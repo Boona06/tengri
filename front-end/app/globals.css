@@ -1209,11 +1209,9 @@ body {
 .atlas-intro h1 em { color:var(--tenger-gold); }
 .atlas-intro p { color:#c8bda9; }
 .atlas-hero-art { border:1px solid #d9b87855; box-shadow:0 20px 60px #0004; position:relative; }
-.atlas-hero-art::after { content:""; position:absolute; left:24px; bottom:0; width:60px; height:4px; background:var(--tenger-red); }
 .atlas-catalogue { background:#201d18; border-top:1px solid #d9b87840; color:var(--tenger-paper); }
 .atlas-section-title > span { color:#c8bda9; }
 .atlas-card { border:1px solid #d9b87840; border-radius:14px 14px 26px 14px; }
-.atlas-card::after { content:""; position:absolute; top:22px; left:0; height:32px; width:3px; background:var(--tenger-red); }
 .tone-0 { background:#e9d8b6; } .tone-1 { background:#eee5d3; } .tone-2 { background:#e8c6b7; }
 .tone-3 { background:#d5c9b3; } .tone-4 { background:#e0c88e; } .tone-5 { background:#dfd3c1; }
 .atlas-card > p, .atlas-card-bottom small { opacity:.85; }
@@ -1250,3 +1248,14 @@ body {
 .admin-login { background:var(--tenger-night); }
 .login-mark { width:64px; height:64px; margin:auto; color:#987643; }
 :focus-visible { outline-color:#b58a42; }
+
+/* Payment panel: quiet coupon toggle and bank app tiles */
+.pay-coupon-toggle { display: block; margin: 12px auto 0; font-size: 12px; color: #786b59; text-decoration: underline; text-underline-offset: 4px; }
+.pay-coupon { display: block; width: 100%; margin-top: 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid #d9cdb8; background: #fff; text-align: center; letter-spacing: 1px; font-size: 13px; }
+.pay-hint { margin: 4px 0 10px; font-size: 12px; color: #786b59; }
+.pay-banks { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 10px; max-height: 260px; overflow-y: auto; padding: 2px; }
+.pay-bank { display: grid; justify-items: center; gap: 6px; padding: 10px 4px; border-radius: 14px; background: #fff; border: 1px solid #e6dccb; transition: border-color .15s, transform .15s; }
+.pay-bank:hover { border-color: #b08a4f; transform: translateY(-2px); }
+.pay-bank img, .pay-bank span { width: 40px; height: 40px; border-radius: 10px; object-fit: contain; }
+.pay-bank span { display: grid; place-items: center; background: #efe6d6; color: #5a4a35; font-weight: 700; }
+.pay-bank small { font-size: 10px; line-height: 1.2; color: #5a4a35; text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
