@@ -14,7 +14,9 @@ type Invoice = {
   providerData: { qr_image?: string; urls?: BankLink[] } | null;
 };
 const safeLink = (u: BankLink) => !/^(javascript|data|vbscript):/i.test(u.link);
-const safeLogo = (src?: string) => (src && /^https:\/\//i.test(src) ? src : null);
+// QPay sometimes sends http:// logo links; upgrade them so the page stays https-only.
+const safeLogo = (src?: string) =>
+  src && /^https?:\/\//i.test(src) ? src.replace(/^http:/i, "https:") : null;
 
 export default function InvoicePanel({
   selectionId,
@@ -127,11 +129,22 @@ export default function InvoicePanel({
                   const label = u.description || u.name;
                   return (
                     <a key={u.name} href={u.link} className="pay-bank" title={label}>
-                      {logo ? (
-                        <img src={logo} alt="" loading="lazy" />
-                      ) : (
-                        <span aria-hidden="true">{label.slice(0, 1)}</span>
+                      {logo && (
+                        <img
+                          src={logo}
+                          alt=""
+                          loading="lazy"
+                          referrerPolicy="no-referrer"
+                          onError={(e) => {
+                            // Broken logo: fall back to the letter tile beside it.
+                            e.currentTarget.hidden = true;
+                            (e.currentTarget.nextElementSibling as HTMLElement | null)?.removeAttribute("hidden");
+                          }}
+                        />
                       )}
+                      <span aria-hidden="true" hidden={!!logo}>
+                        {label.slice(0, 1)}
+                      </span>
                       <small>{label}</small>
                     </a>
                   );

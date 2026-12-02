@@ -137,7 +137,7 @@ async function openPicker(page: Page, name = "Тестийн карт 1 — ка
   const card = page.getByRole("button", { name, exact: true });
   await card.click();
   await expect(
-    page.getByRole("dialog", { name: "Гурван хариултаас сонгох" }),
+    page.getByRole("dialog", { name: "Нууц картаас сонгох" }),
   ).toBeVisible();
   return card;
 }
@@ -395,7 +395,7 @@ test("empty, invalid and failed catalogue states are readable and retryable", as
   mode = "invalid";
   await page.reload();
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
-    "гурван хариулт",
+    "хоёр хариулт",
   );
   mode = "error";
   await page.getByRole("button", { name: "Дахин ачаалах" }).click();

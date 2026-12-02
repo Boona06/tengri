@@ -76,13 +76,13 @@ export function parseCards(value: unknown): Card[] {
   if (!Array.isArray(value)) throw new Error("Картын жагсаалт буруу байна.");
   const cards = value.map((raw): Card => {
     const item = record(raw);
-    if (!Array.isArray(item.answers) || item.answers.length !== 3)
-      throw new Error("Сэдэв бүр гурван хариулттай байх ёстой.");
+    if (!Array.isArray(item.answers) || item.answers.length < 2)
+      throw new Error("Сэдэв бүр дор хаяж хоёр хариулттай байх ёстой.");
     if (item.type !== "TOPIC" && item.type !== "QUESTION")
       throw new Error("Контентийн төрөл буруу байна.");
     const visual = parseAnswer(item);
     const answers = item.answers.map((answer) => parseAnswer(answer));
-    if (new Set(answers.map((answer) => answer.id)).size !== 3)
+    if (new Set(answers.map((answer) => answer.id)).size !== answers.length)
       throw new Error("Хариултын мэдээлэл давхардсан байна.");
     return {
       id: visual.id,

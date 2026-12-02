@@ -70,6 +70,7 @@ export const invoiceSchema = z.object({
       z.object({
         name: z.string(),
         description: z.string().optional(),
+        logo: z.string().optional(),
         link: z.string(),
       }),
     )

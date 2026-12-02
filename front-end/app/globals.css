@@ -1311,3 +1311,13 @@ body {
 .voice-track span { display: block; height: 100%; border-radius: inherit; background: #244b43; }
 .voice-bar strong { text-align: right; }
 .voice-sub { margin-top: 26px; font-size: 16px !important; }
+
+/* Bank tiles: hidden letter fallback until a logo fails */
+.pay-bank span[hidden], .pay-bank img[hidden] { display: none; }
+
+/* Admin editor: add / remove answer cards (2–6) */
+.answer-remove { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(185,154,101,.35); color: #b0473b; background: transparent; cursor: pointer; }
+.answer-remove:hover:not(:disabled) { background: rgba(176,71,59,.08); }
+.answer-remove:disabled { opacity: .35; cursor: not-allowed; }
+.answer-add { margin-top: 16px; width: 100%; padding: 14px; border-radius: 12px; border: 1.5px dashed rgba(185,154,101,.55); background: transparent; font-size: 14px; font-weight: 600; cursor: pointer; color: inherit; }
+.answer-add:hover { border-color: #b08a4f; background: rgba(185,154,101,.08); }

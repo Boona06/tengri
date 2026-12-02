@@ -87,6 +87,8 @@ function emptyForm(): ContentForm {
 }
 
 const MAX_SIDE = 1400;
+const MIN_ANSWERS = 2;
+const MAX_ANSWERS = 6;
 
 /** Downscale big photos in the browser so uploads stay small and fast. */
 async function prepareImage(file: File): Promise<string> {
@@ -421,21 +423,19 @@ export default function AdminContentsPage() {
       iconName: content.iconName ?? "",
       status: content.status,
       sortOrder: content.sortOrder,
-      answers: [1, 2, 3].map((position) => {
-        const answer = content.answers.find(
-          (item) => item.position === position,
-        );
-
-        return answer
-          ? {
-              text: answer.text,
-              nextContentId: answer.nextContentId || "",
-              visualType: answer.visualType,
-              imageUrl: answer.imageUrl ?? "",
-              iconName: answer.iconName ?? "",
-            }
-          : emptyAnswer();
-      }),
+      answers: (() => {
+        const list = [...content.answers]
+          .sort((a, b) => a.position - b.position)
+          .map((answer) => ({
+            text: answer.text,
+            nextContentId: answer.nextContentId || "",
+            visualType: answer.visualType,
+            imageUrl: answer.imageUrl ?? "",
+            iconName: answer.iconName ?? "",
+          }));
+        while (list.length < MIN_ANSWERS) list.push(emptyAnswer());
+        return list;
+      })(),
     });
 
     setShowEditor(true);
@@ -453,6 +453,22 @@ export default function AdminContentsPage() {
       ...current,
       ...patch,
     }));
+  }
+
+  function addAnswer() {
+    setForm((current) =>
+      current.answers.length >= MAX_ANSWERS
+        ? current
+        : { ...current, answers: [...current.answers, emptyAnswer()] },
+    );
+  }
+
+  function removeAnswer(index: number) {
+    setForm((current) =>
+      current.answers.length <= MIN_ANSWERS
+        ? current
+        : { ...current, answers: current.answers.filter((_, i) => i !== index) },
+    );
   }
 
   function changeAnswer(index: number, patch: Partial<AnswerForm>) {
@@ -591,7 +607,7 @@ export default function AdminContentsPage() {
     if (busy) return;
 
     const confirmed = window.confirm(
-      `"${content.title}" контентыг болон түүний 3 хариултыг устгах уу?`,
+      `"${content.title}" контентыг болон түүний хариултуудыг устгах уу?`,
     );
 
     if (!confirmed) return;
@@ -860,17 +876,17 @@ export default function AdminContentsPage() {
                 />
               </div>
 
-              {/* 3 ХАРИУЛТ */}
+              {/* ХАРИУЛТУУД (2–6) */}
               <div>
                 <div className="mb-5">
                   <h4 className="text-lg text-[#e2c58d]">
-                    3 нууц хариултын карт
+                    Нууц хариултын картууд · {form.answers.length}
                   </h4>
 
                   <p className="mt-2 text-xs leading-6 text-[#a99dad]">
                     Хариулт бүр өөрийн зураг эсвэл icon, тайлбарын тексттэй
                     байна. Хариултын текст сонголт хийхээс өмнө хэрэглэгчид
-                    харагдахгүй.
+                    харагдахгүй. {MIN_ANSWERS}–{MAX_ANSWERS} карт байж болно.
                   </p>
                 </div>
 
@@ -889,9 +905,19 @@ export default function AdminContentsPage() {
                           Хариулт {index + 1}
                         </h5>
 
-                        <span className="text-xs text-[#8c7895]">
-                          Нууц карт
-                        </span>
+                        <button
+                          type="button"
+                          className="answer-remove"
+                          disabled={form.answers.length <= MIN_ANSWERS}
+                          title={
+                            form.answers.length <= MIN_ANSWERS
+                              ? `Дор хаяж ${MIN_ANSWERS} карт байна`
+                              : "Энэ картыг хасах"
+                          }
+                          onClick={() => removeAnswer(index)}
+                        >
+                          ✕ Хасах
+                        </button>
                       </div>
 
                       <VisualEditor
@@ -951,6 +977,15 @@ export default function AdminContentsPage() {
                     </div>
                   ))}
                 </div>
+                {form.answers.length < MAX_ANSWERS && (
+                  <button
+                    type="button"
+                    className="answer-add"
+                    onClick={addAnswer}
+                  >
+                    + Карт нэмэх
+                  </button>
+                )}
               </div>
 
               {/* ТӨЛӨВ */}

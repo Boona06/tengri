@@ -20,6 +20,15 @@ import {
 import { useReducedMotion } from "../lib/use-reduced-motion";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
+
+/** Cards can have 2–6 answers: up to 4 sit in one row, 5–6 wrap into rows of 3. */
+function drawGrid(count: number, cardWidth: number) {
+  const cols = count <= 4 ? Math.max(count, 1) : 3;
+  return {
+    gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+    maxWidth: cols * cardWidth + "px",
+  };
+}
 type RevealedCard = { card: Card; answer: Answer; selectionId?: string };
 function readableError(error: unknown, fallback: string) {
   if (error instanceof Error && error.name === "TimeoutError")
@@ -313,13 +322,13 @@ export default function Home() {
       <section className="atlas-intro">
         <div>
           <h1>
-            Асуудлынхаа
+            Тэнгэр танд
             <br />
-            <em>цаад учрыг ол.</em>
+            <em>юу шивнэж байна?</em>
           </h1>
           <p>
-            Далд ертөнц танд юу хэлэх гэж байна вэ? Сэдвээ сонгоод гурван нууц
-            картаас нэгийг эргүүл — карт бүр өөрийн гэсэн зурвастай.
+            Санаа зовоосон асуултынхаа цаад учрыг мэдмээр байна уу? Сэдвээ
+            сонгоод нууц картаас нэгийг эргүүл — хариулт тань аль хэдийн хүлээж байна.
           </p>
         </div>
           <div className="atlas-hero-art">
@@ -433,7 +442,7 @@ export default function Home() {
       {pickerCard && (
         <Modal
           key="picker"
-          title="Гурван хариултаас сонгох"
+          title="Нууц картаас сонгох"
           onClose={closeModal}
         >
           <p className="eyebrow">
@@ -445,12 +454,12 @@ export default function Home() {
             <ReadableText key={pickerCard.id} text={pickerCard.question} className="mt-3 whitespace-pre-wrap text-sm leading-7 text-[#786b59]" />
           )}
           <h3 className="mt-5 text-xl text-[#211d19]">
-            Гурван нууц картаас нэгийг сонго
+            Нууц картаас нэгийг сонго
           </h3>
           <p className="mt-3 text-xs leading-6 text-[#786b59]">
             Карт бүр өөрийн хариулттай. Зөн совингоо дагаарай.
           </p>
-          <div className="mx-auto mt-8 grid max-w-[475px] grid-cols-3 gap-3 sm:gap-5">
+          <div className="mx-auto mt-8 grid gap-3 sm:gap-5" style={drawGrid(drawOptions.length, 158)}>
             {drawOptions.map((answer, index) => (
               <button
                 key={answer.id}
@@ -558,7 +567,7 @@ export default function Home() {
                         <p className="mt-3 text-xs text-[#786b59]">
                           Нэг картаа эргүүл · {priceLabel(next)}
                         </p>
-                        <div className="mx-auto mt-5 grid max-w-[400px] grid-cols-3 gap-3 sm:gap-4" role="group" aria-label="Дараагийн асуултын нууц картууд">
+                        <div className="mx-auto mt-5 grid gap-3 sm:gap-4" style={drawGrid(nextOptions.length, 133)} role="group" aria-label="Дараагийн асуултын нууц картууд">
                           {nextOptions.map((answer, index) => (
                             <button
                               key={answer.id}

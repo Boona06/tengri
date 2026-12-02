@@ -23,7 +23,7 @@ const contentSchema = visualSchema
     status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]).default("DRAFT"),
 
     sortOrder: z.number().int().min(0).default(0),
-    answers: z.array(answerSchema).length(3),
+    answers: z.array(answerSchema).min(2).max(6),
   })
   .superRefine((data, ctx) => {
     function checkVisual(
@@ -249,7 +249,7 @@ export function createAdminContentsRouter(requireAdmin: RequestHandler) {
     }
   });
 
-  // Контент болон 3 хариултыг засах
+  // Контент болон хариултуудыг засах
   router.put("/:id", async (req, res) => {
     const parsed = contentSchema.safeParse(req.body);
 
