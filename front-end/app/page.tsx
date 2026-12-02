@@ -8,6 +8,7 @@ import TengerMark from "../components/TengerMark";
 import TarotFace from "../components/TarotFace";
 import ReadableText from "../components/ReadableText";
 import MatchRating from "../components/MatchRating";
+import AnswerBox from "../components/AnswerBox";
 import AskBox from "../components/AskBox";
 import {
   FLIP_DURATION_MS,
@@ -523,7 +524,7 @@ export default function Home() {
               {selectedCard.card.question}
             </h3>
           )}
-          <ReadableText key={selectedCard.answer.id} text={selectedCard.answer.text ?? ""} className="mt-6 whitespace-pre-wrap text-left text-base leading-8 text-[#786b59]" />
+          <AnswerBox key={selectedCard.answer.id} text={selectedCard.answer.text ?? ""} />
           <MatchRating
             key={"rate-" + selectedCard.card.id}
             apiUrl={API_URL}

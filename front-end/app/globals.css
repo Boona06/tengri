@@ -1321,3 +1321,10 @@ body {
 .answer-remove:disabled { opacity: .35; cursor: not-allowed; }
 .answer-add { margin-top: 16px; width: 100%; padding: 14px; border-radius: 12px; border: 1.5px dashed rgba(185,154,101,.55); background: transparent; font-size: 14px; font-weight: 600; cursor: pointer; color: inherit; }
 .answer-add:hover { border-color: #b08a4f; background: rgba(185,154,101,.08); }
+
+/* Revealed answer: framed box with a bold key message */
+.answer-box { position: relative; margin-top: 24px; padding: 28px 24px 22px; border-radius: 18px; background: linear-gradient(180deg, #fffaf0 0%, #fbf3e3 100%); border: 1.5px solid #c9a865; box-shadow: 0 10px 30px -18px rgba(120, 90, 40, .55); text-align: left; }
+.answer-box-mark { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: #211d19; color: #e2c58d; font-size: 13px; }
+.answer-box-key { margin: 0; color: #211d19; font-size: 21px; line-height: 1.45; font-weight: 700; text-align: center; }
+.answer-box-body { margin-top: 16px; padding-top: 16px; border-top: 1px solid rgba(201, 168, 101, .45); color: #4f4537; font-size: 16px; line-height: 1.85; }
+@media (max-width: 640px) { .answer-box { padding: 24px 18px 18px; } .answer-box-key { font-size: 19px; } }
