@@ -182,7 +182,7 @@ for (const choice of [1, 2, 3]) {
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto("/");
     const card = await openPicker(page);
-    await expect(page.getByRole("dialog")).toHaveCSS("background-color", "rgb(245, 243, 237)");
+    await expect(page.getByRole("dialog")).toHaveCSS("background-color", "rgb(244, 237, 223)");
     if (choice === 1) await page.screenshot({ path: "test-results/atlas-picker.png" });
     await expect(page.getByRole("dialog")).toContainText(
       "Өөрийн хүсэл мөрөөдлөө",

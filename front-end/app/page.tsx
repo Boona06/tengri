@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import InvoicePanel from "../components/InvoicePanel";
 import Modal from "../components/Modal";
+import TengerMark from "../components/TengerMark";
 import TarotFace from "../components/TarotFace";
 import ReadableText from "../components/ReadableText";
 import {
@@ -273,7 +274,7 @@ export default function Home() {
     >
       <header className="atlas-header">
         <a href="#home" className="atlas-logo">
-          <span aria-hidden="true">✳</span>
+          <span aria-hidden="true"><TengerMark /></span>
           {settings.siteName}
           <small>ЧИНИЙ АСУУЛТ. ЧИНИЙ СОНГОЛТ.</small>
         </a>
@@ -294,7 +295,7 @@ export default function Home() {
       </header>
       <section className="atlas-intro">
         <div>
-          <span className="atlas-kicker">ӨӨР ӨНЦГӨӨС ХАРААД ҮЗЬЕ</span>
+          <span className="atlas-kicker">УУЛ · УС · САР</span>
           <h1>
             Нэг асуулт.
             <br />
@@ -422,14 +423,14 @@ export default function Home() {
             {pickerCard.type === "TOPIC" ? "СЭДЭВ" : "АСУУЛТ"}
             {step > 1 && " · АЛХАМ " + step}
           </p>
-          <h2 className="mt-3 text-xl text-[#193d37]">{pickerCard.title}</h2>
+          <h2 className="mt-3 text-xl text-[#211d19]">{pickerCard.title}</h2>
           {pickerCard.question && (
-            <ReadableText key={pickerCard.id} text={pickerCard.question} className="mt-3 whitespace-pre-wrap text-sm leading-7 text-[#586e65]" />
+            <ReadableText key={pickerCard.id} text={pickerCard.question} className="mt-3 whitespace-pre-wrap text-sm leading-7 text-[#786b59]" />
           )}
-          <h3 className="mt-5 text-xl text-[#193d37]">
+          <h3 className="mt-5 text-xl text-[#211d19]">
             Гурван нууц картаас нэгийг сонго
           </h3>
-          <p className="mt-3 text-xs leading-6 text-[#586e65]">
+          <p className="mt-3 text-xs leading-6 text-[#786b59]">
             Карт бүр өөрийн хариулттай. Зөн совингоо дагаарай.
           </p>
           <div className="mx-auto mt-8 grid max-w-[475px] grid-cols-3 gap-3 sm:gap-5">
@@ -467,7 +468,7 @@ export default function Home() {
             ))}
           </div>
           {revealingIndex !== null && (
-            <p role="status" className="mt-5 text-sm text-[#193d37]">
+            <p role="status" className="mt-5 text-sm text-[#211d19]">
               Хариултыг нээж байна…
             </p>
           )}
@@ -488,15 +489,15 @@ export default function Home() {
             />
           </div>
           <p className="eyebrow">ТАНЫ ХАРИУЛТ</p>
-          <h2 className="mt-4 text-2xl text-[#193d37]">
+          <h2 className="mt-4 text-2xl text-[#211d19]">
             {selectedCard.card.title}
           </h2>
           {selectedCard.card.question && (
-            <h3 className="mt-6 whitespace-pre-wrap text-base leading-8 text-[#193d37]">
+            <h3 className="mt-6 whitespace-pre-wrap text-base leading-8 text-[#211d19]">
               {selectedCard.card.question}
             </h3>
           )}
-          <ReadableText key={selectedCard.answer.id} text={selectedCard.answer.text ?? ""} className="mt-6 whitespace-pre-wrap text-left text-base leading-8 text-[#586e65]" />
+          <ReadableText key={selectedCard.answer.id} text={selectedCard.answer.text ?? ""} className="mt-6 whitespace-pre-wrap text-left text-base leading-8 text-[#786b59]" />
           {(() => {
             const current = selectedCard.card;
             const nextId =
@@ -544,7 +545,7 @@ export default function Home() {
           <button
             type="button"
             onClick={closeModal}
-            className="mt-8 text-sm underline underline-offset-4 text-[#586e65]"
+            className="mt-8 text-sm underline underline-offset-4 text-[#786b59]"
           >
             Түр завсарлах
           </button>
@@ -553,10 +554,10 @@ export default function Home() {
       {paymentCard && (
         <Modal key="payment" title="Картын төлбөр" onClose={closeModal}>
           <p className="eyebrow">НУУЦЫГ ТАЙЛАХ</p>
-          <h2 className="mt-4 text-xl text-[#193d37]">
+          <h2 className="mt-4 text-xl text-[#211d19]">
             {paymentCard.card.title}
           </h2>
-          <p className="mt-4 text-sm leading-7 text-[#586e65]">
+          <p className="mt-4 text-sm leading-7 text-[#786b59]">
             Энэ картын хариултыг нээхэд төлбөр шаардлагатай.
           </p>
           {paymentCard.selectionId && (

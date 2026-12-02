@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import TengerMark from "../../components/TengerMark";
 import TrendChart from "../../components/TrendChart";
 import {
   Suspense,
@@ -165,7 +166,7 @@ function Dashboard() {
     <main className="studio">
       <aside className="studio-sidebar">
         <Link href="/" className="studio-brand">
-          tenger<span>atls.</span>
+          <TengerMark /> TENGER<span>ATLS</span>
         </Link>
         <p className="studio-caption">УДИРДЛАГЫН САМБАР</p>
         <nav>

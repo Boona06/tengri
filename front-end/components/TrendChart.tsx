@@ -33,21 +33,21 @@ export default function TrendChart({
                   x2={700}
                   y1={y(max * n)}
                   y2={y(max * n)}
-                  stroke="#dde3d7"
+                  stroke="#ddd0b8"
                 />
-                <text x={0} y={y(max * n) + 4} fontSize={10} fill="#586e65">
+                <text x={0} y={y(max * n) + 4} fontSize={10} fill="#786b59">
                   {Math.round(max * n).toLocaleString()}
                 </text>
               </g>
             ))}
             <polygon
               points={`45,190 ${points} ${x(data.length - 1)},190`}
-              fill="#244b4318"
+              fill="#211d1918"
             />
             <polyline
               points={points}
               fill="none"
-              stroke="#244b43"
+              stroke="#211d19"
               strokeWidth={3}
               strokeLinejoin="round"
             />
@@ -57,7 +57,7 @@ export default function TrendChart({
                   cx={x(i)}
                   cy={y(d[metric])}
                   r={active === i ? 6 : 4}
-                  fill="#244b43"
+                  fill="#211d19"
                   tabIndex={0}
                   onFocus={() => setActive(i)}
                   onMouseEnter={() => setActive(i)}
@@ -74,7 +74,7 @@ export default function TrendChart({
                     y={217}
                     fontSize={11}
                     textAnchor="middle"
-                    fill="#586e65"
+                    fill="#786b59"
                   >
                     {d.day.slice(5)}
                   </text>
