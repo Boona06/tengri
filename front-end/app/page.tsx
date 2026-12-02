@@ -305,8 +305,9 @@ export default function Home() {
             дараагийн асуултаар үргэлжлүүлж болно.
           </p>
         </div>
-        <div className="atlas-note">
-        </div>
+          <div className="atlas-hero-art">
+            <img src="/spirit-cover-v1.webp" width={1672} height={941} fetchPriority="high" alt="Завилж суусан хүний хажууд духандаа нүдтэй гэрэлт сүнс гурван картаас нэгийг зааж сонгож байна." />
+          </div>
       </section>
       <section id="cards" className="atlas-catalogue" aria-label="Карт сонгох">
         <div className="atlas-section-title">
